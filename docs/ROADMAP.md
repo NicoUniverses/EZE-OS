@@ -20,8 +20,8 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] IonQ Forte: `zz` instead of `ms` (0.3.1)
 - [x] Quantinuum Helios: `u1q` (PhasedX) + `rz`, `zzmax` (ZZMax) and `rzz` (ZZPhase) (0.3.2)
 - [ ] Rigetti Cepheus generation: RX/RZ + `cz` (no `iswap`), with a public source
-- [ ] AQT IBEX Q1: `R(θ, φ)`, `RZ`, `RXX`, with a public source
-- [ ] Fidelities in the catalog from public vendor data only (Helios done in 0.3.2; IonQ, AQT and the rest pending)
+- [x] AQT IBEX Q1: `r` (R(θ, φ)), `rz`, `rxx` with the documented angle ranges and 2q fidelity 0.977 (0.3.3)
+- [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3; IonQ and the rest pending)
 
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers

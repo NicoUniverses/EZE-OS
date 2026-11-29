@@ -85,8 +85,8 @@ def synth_1q(u: G.Matrix, q: int, basis: Sequence[str]) -> List[Instruction]:
         out.append(Instruction("sx", (q,)))
         rz(phi + PI)
         return out
-    phased = "prx" if "prx" in b else "u1q" if "u1q" in b else None
-    if phased:                                   # IQM PRX / Quantinuum U1q, + (virtual) RZ
+    phased = "prx" if "prx" in b else "u1q" if "u1q" in b else "r" if "r" in b else None
+    if phased:                                   # IQM PRX / Quantinuum U1q / AQT R, + (virtual) RZ
         # u = RZ(phi) RY(theta) RZ(lam) = PRX(theta, phi + pi/2) . RZ(phi + lam)
         z = phi + lam
         if not _is_zero_angle(z):
@@ -97,7 +97,10 @@ def synth_1q(u: G.Matrix, q: int, basis: Sequence[str]) -> List[Instruction]:
                 out.append(Instruction(phased, (q,), (_wrap(z), PI / 2)))
                 out.append(Instruction(phased, (q,), (PI / 2, 0.0)))
         if not _is_zero_angle(theta):
-            out.append(Instruction(phased, (q,), (theta, _wrap(phi + PI / 2))))
+            axis = _wrap(phi + PI / 2)
+            if phased == "r":   # AQT range: theta in [0, pi] (zyz gives it), phi in [0, 2 pi)
+                axis = axis % (2 * PI)
+            out.append(Instruction(phased, (q,), (theta, axis)))
         return out
     if "gpi2" in b:                              # IonQ: GPI2 + virtual RZ (frame tracked later)
         # RY(theta) = RX(pi/2) RZ(-theta) RX(-pi/2); RX(+-pi/2) = GPI2(0) / GPI2(pi)

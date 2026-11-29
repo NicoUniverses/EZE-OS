@@ -140,6 +140,7 @@ class Circuit:
     def zz(self, theta: float, a: int, b: int) -> "Circuit": return self.append("zz", [a, b], [theta])
     def zzmax(self, a: int, b: int) -> "Circuit": return self.append("zzmax", [a, b])
     def u1q(self, theta: float, phi: float, q: int) -> "Circuit": return self.append("u1q", [q], [theta, phi])
+    def r(self, theta: float, phi: float, q: int) -> "Circuit": return self.append("r", [q], [theta, phi])
     def ccx(self, c0: int, c1: int, t: int) -> "Circuit": return self.append("ccx", [c0, c1, t])
     def cswap(self, c: int, a: int, b: int) -> "Circuit": return self.append("cswap", [c, a, b])
 
@@ -254,7 +255,7 @@ def _inverse_of(name: str, params: Tuple[float, ...]) -> Tuple[str, Tuple[float,
     if name == "u":
         theta, phi, lam = params
         return "u", (-theta, -lam, -phi)
-    if name in ("prx", "u1q"):
+    if name in ("prx", "u1q", "r"):
         theta, phi = params
         return name, (-theta, phi)
     if name == "zzmax":

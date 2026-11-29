@@ -186,6 +186,57 @@ class QuantinuumBackend(Backend):
         return Result(counts, shots, circuit.num_qubits, f"quantinuum:{device}")
 
 
+class AQTBackend(Backend):
+    """AQT IBEX Q1 via qiskit-aqt-provider (direct AQT cloud; Amazon Braket is the ``braket`` backend).
+
+    The AQT API accepts only R(theta, phi), RZ, RXX and a final measurement. The provider
+    wraps R to theta in [0, pi], phi in [0, 2 pi] and RXX to theta in [0, pi/2]; the hardware
+    implements RXX with theta in (0, pi/2]. Source: qiskit-aqt-provider user guide,
+    https://qiskit-community.github.io/qiskit-aqt-provider/guide.html (read 2026-11-29).
+    """
+
+    name = "aqt"
+    NATIVE = ("r", "rz", "rxx")
+
+    @classmethod
+    def check(cls, circuit: Circuit, tol: float = 1e-12) -> None:
+        """Raise ValueError unless every gate is AQT-native and inside the documented angle ranges."""
+        measured = set()
+        for ins in circuit:
+            if ins.name == "barrier":
+                continue
+            if ins.name == "measure":
+                measured.update(ins.qubits)
+                continue
+            if measured.intersection(ins.qubits):
+                raise ValueError("AQT circuits must end with the measurement; no gates after it")
+            if ins.name not in cls.NATIVE:
+                raise ValueError(f"{ins.name} is not an AQT native gate; transpile for AQT IBEX Q1 first")
+            if ins.name == "r":
+                theta, phi = ins.params
+                if not (-tol <= theta <= math.pi + tol and -tol <= phi <= 2 * math.pi + tol):
+                    raise ValueError(f"R({theta}, {phi}) outside theta in [0, pi], phi in [0, 2 pi]")
+            elif ins.name == "rxx":
+                theta = ins.params[0]
+                if not (tol < theta <= math.pi / 2 + tol):
+                    raise ValueError(f"RXX({theta}) outside (0, pi/2]")
+
+    def run(self, circuit: Circuit, shots: int = 1024) -> Result:
+        self.check(circuit)
+        provider_mod = require("qiskit_aqt_provider", "qiskit-aqt-provider")
+        qiskit = require("qiskit")
+        name = self.options.get("backend_name")
+        if not name:
+            raise BackendUnavailable("pass backend_name='...' (an AQT resource listed by AQTProvider)")
+        token = self.options.get("access_token") or os.environ.get("AQT_TOKEN", "")
+        provider = provider_mod.AQTProvider(token)
+        backend = provider.get_backend(name)
+        qc = qiskit.QuantumCircuit.from_qasm_str(to_qasm2(_prx_to_u(circuit)))
+        job = backend.run(qiskit.transpile(qc, backend), shots=shots)
+        counts = dict(job.result().get_counts())
+        return Result(counts, shots, circuit.num_qubits, f"aqt:{backend.name}")
+
+
 class OpenQASMExportBackend(Backend):
     """For bare QPUs (QuantWare, Rigetti Novera, SpinQ): write OpenQASM for your control stack.
 
@@ -205,10 +256,10 @@ class OpenQASMExportBackend(Backend):
 
 
 def _prx_to_u(circuit: Circuit) -> Circuit:
-    """PRX/U1q(theta, phi) == U(theta, phi - pi/2, pi/2 - phi) and ZZ() == RZZ(pi/2) for OpenQASM 2."""
+    """PRX/U1q/R(theta, phi) == U(theta, phi - pi/2, pi/2 - phi) and ZZ() == RZZ(pi/2) for OpenQASM 2."""
     c = Circuit(circuit.num_qubits, circuit.num_clbits, circuit.name)
     for ins in circuit:
-        if ins.name in ("prx", "u1q"):
+        if ins.name in ("prx", "u1q", "r"):
             th, ph = ins.params
             c.append("u", ins.qubits, (th, ph - math.pi / 2, math.pi / 2 - ph))
         elif ins.name == "zzmax":
@@ -226,6 +277,7 @@ REGISTRY = {
     "iqm": IQMBackend,
     "ionq": IonQBackend,
     "quantinuum": QuantinuumBackend,
+    "aqt": AQTBackend,
     "export": OpenQASMExportBackend,
 }
 

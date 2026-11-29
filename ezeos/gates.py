@@ -304,6 +304,16 @@ def _u1q(theta: float, phi: float) -> Matrix:
     return _prx(theta, phi)
 
 
+def _r(theta: float, phi: float) -> Matrix:
+    """AQT native R(theta, phi) = exp(-i theta/2 (cos phi X + sin phi Y)), radians (Qiskit ``RGate``).
+
+    The AQT API accepts R, RZ and RXX; qiskit-aqt-provider wraps R to theta in [0, pi] and
+    phi in [0, 2 pi]. Same matrix as IQM's PRX.
+    Source: https://qiskit-community.github.io/qiskit-aqt-provider/guide.html (read 2026-11-29)
+    """
+    return _prx(theta, phi)
+
+
 def _zzmax() -> Matrix:
     """Quantinuum native fixed-angle ZZ() = exp(-i pi/4 Z⊗Z) (TKET ``OpType.ZZMax``).
 
@@ -387,6 +397,7 @@ _register("p", 1, 1, _p, "Phase gate")
 _register("u", 1, 3, _u, "Generic single-qubit gate U(theta, phi, lambda)")
 _register("prx", 1, 2, _prx, "IQM native phased RX")
 _register("u1q", 1, 2, _u1q, "Quantinuum native U1q(theta, phi) (TKET PhasedX)")
+_register("r", 1, 2, _r, "AQT native R(theta, phi) (Qiskit RGate)")
 _register("gpi", 1, 1, _gpi, "IonQ native GPI")
 _register("gpi2", 1, 1, _gpi2, "IonQ native GPI2")
 _register("cx", 2, 0, _cx, "Controlled-X (CNOT)")

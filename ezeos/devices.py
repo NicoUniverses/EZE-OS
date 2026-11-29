@@ -106,6 +106,9 @@ IONQ_FORTE_NATIVE = ("gpi", "gpi2", "zz")  # ZZ: Forte-class systems only
 # U1q (PhasedX), virtual Rz, fixed ZZ() (ZZMax) and RZZ (ZZPhase); Rxxyyzz (TK2) only on request
 # https://docs.quantinuum.com/systems/user_guide/hardware_user_guide/system_operation.html (read 2026-11-28)
 QUANTINUUM_NATIVE = ("u1q", "rz", "zzmax", "rzz")
+# AQT API accepts R(theta, phi), RZ and RXX (theta in (0, pi/2]) plus a final measurement
+# https://qiskit-community.github.io/qiskit-aqt-provider/guide.html (read 2026-11-29)
+AQT_NATIVE = ("r", "rz", "rxx")
 SUPERCONDUCTING_GENERIC = ("rx", "ry", "rz", "cz")
 TRAPPED_ION_GENERIC = ("rx", "ry", "rz", "rxx")
 NMR_NATIVE = ("rx", "ry", "rz", "cz")
@@ -200,10 +203,13 @@ _add(Device(
 ))
 _add(Device(
     key="aqt_ibex_q1", vendor="Alpine Quantum Technologies (AQT)", model="IBEX Q1", qubits=12,
-    technology="trapped ion (Ca+), 19-inch rack", form="system", native_gates=TRAPPED_ION_GENERIC,
+    technology="trapped ion (Ca+), 19-inch rack", form="system", native_gates=AQT_NATIVE,
     topology=lambda: all_to_all(12), purchase="Full system, sales quote",
-    source="https://www.aqt.eu/", sdk="qiskit-aqt-provider / Amazon Braket", fidelity_2q=0.98,
-    aliases=("aqt", "ibex"),
+    source="https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies",
+    sdk="qiskit-aqt-provider / Amazon Braket",
+    # AWS, 2025-11-18: "average two-qubit gate fidelity of 97.7% across all qubit pairs"
+    # (read 2026-11-29); 1q and readout fidelities not published there
+    fidelity_2q=0.977, aliases=("aqt", "ibex"),
 ))
 _add(Device(
     key="spinq_triangulum", vendor="SpinQ", model="Triangulum", qubits=3,

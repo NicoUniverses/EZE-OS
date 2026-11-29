@@ -26,7 +26,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | IBM (USA) | Quantum System Two, Heron processors | 156 per Heron | superconducting | quote | <https://www.ibm.com/quantum> |
 | IonQ (USA) | Forte Enterprise | 36 | trapped ion | quote | <https://ionq.com/> |
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
-| AQT (Austria) | IBEX Q1 | 12 | trapped ion, 19-inch rack | quote | <https://www.aqt.eu/> |
+| AQT (Austria) | IBEX Q1 | 12 | trapped ion (Ca+), 19-inch rack, fully connected; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18) | quote | <https://www.aqt.eu/>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
 | Rigetti | Novera full system | 9 | superconducting | two systems reported at about USD 5.7M | <https://www.rigetti.com/> |
 | Pasqal (France) | Orion | 140+ atoms | neutral atoms, analog | contract | <https://www.pasqal.com/> |
 
@@ -54,7 +54,7 @@ and hands the problem to D-Wave's Ocean SDK.
 | IQM | `prx` | `cz` | RZ synthesized from PRX |
 | Quantinuum Helios | `u1q` (TKET `PhasedX`), `rz` (virtual) | `zzmax` (ZZ() = exp(-iπ/4 Z⊗Z), TKET `ZZMax`), `rzz` (TKET `ZZPhase`) | CX uses the fixed-angle ZZ(); TKET angles are in units of π. Rxxyyzz (TK2) only on request ([Quantinuum docs](https://docs.quantinuum.com/systems/user_guide/hardware_user_guide/system_operation.html), read 2026-11-28) |
 | IonQ Forte | `gpi`, `gpi2` | `zz` (ZZ, angle in turns) | RZ tracked as a virtual frame; ZZ commutes with it. MS is Aria-only ([IonQ docs](https://docs.ionq.com/guides/getting-started-with-native-gates), read 2026-11-27) |
-| AQT | `rx`, `ry`, `rz` | `rxx` | Mølmer-Sørensen as RXX |
+| AQT IBEX Q1 | `r` (R(θ, φ), θ ∈ [0, π], φ ∈ [0, 2π]), `rz` | `rxx` (θ ∈ (0, π/2]) | The AQT API accepts only R, RZ, RXX and a final measurement; `AQTBackend.check()` enforces the ranges ([qiskit-aqt-provider guide](https://qiskit-community.github.io/qiskit-aqt-provider/guide.html), read 2026-11-29) |
 | QuantWare, SpinQ | `rx`, `ry`, `rz` | `cz` | depends on the buyer's control stack |
 | Rigetti | `rx`, `rz` | `cz`, `iswap` | |
 

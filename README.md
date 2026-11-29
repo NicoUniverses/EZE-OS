@@ -43,7 +43,7 @@ No third-party dependencies. Vendor SDKs are imported only when you use that ven
 ## Install
 
 ```bash
-pip install ezeos-0.3.2-py3-none-any.whl     # from the GitHub release
+pip install ezeos-0.3.3-py3-none-any.whl     # from the GitHub release
 # or from source
 pip install .
 ```
@@ -97,7 +97,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | IBM | Quantum System Two (Heron) | 156 | superconducting | Qiskit Runtime |
 | IonQ | Forte Enterprise | 36 | trapped ion | native JSON API |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
-| AQT | IBEX Q1 | 12 | trapped ion | Amazon Braket / provider |
+| AQT | IBEX Q1 | 12 | trapped ion; natives R, RZ, RXX | Amazon Braket / qiskit-aqt-provider (`aqt`) |
 | SpinQ | Gemini Mini, Triangulum | 2 / 3 | NMR, desktop | OpenQASM export |
 | D-Wave | Advantage2 | 4,400+ | annealing | `ezeos.annealing` + Ocean |
 

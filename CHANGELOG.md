@@ -2,6 +2,26 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.3] - 2026-11-29
+
+AQT IBEX Q1 native gates: the transpiler now emits R(θ, φ), RZ and RXX instead of RX/RY/RZ/RXX.
+
+### Fixed
+- AQT IBEX Q1 used a generic trapped-ion set (`rx`, `ry`, `rz`, `rxx`). The AQT API accepts only R(θ, φ), RZ,
+  RXX and a final measurement; qiskit-aqt-provider wraps R to θ ∈ [0, π], φ ∈ [0, 2π], and the hardware runs
+  RXX with θ ∈ (0, π/2] ([user guide](https://qiskit-community.github.io/qiskit-aqt-provider/guide.html), read
+  2026-11-29). The IBEX Q1 native set is now `r`, `rz`, `rxx`, and synthesized R gates land in those ranges.
+- IBEX Q1 2q fidelity 0.98 → 0.977, "average two-qubit gate fidelity of 97.7% across all qubit pairs"
+  ([AWS Quantum Technologies Blog](https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies),
+  2025-11-18, read 2026-11-29). 1q and readout fidelities are not published there and stay at the defaults.
+
+### Added
+- `r` gate (`Circuit.r`), AQT's R(θ, φ) = exp(-iθ/2 (cos φ X + sin φ Y)), with inversion and OpenQASM 2 export as `u`.
+- `AQTBackend` (`aqt`) for the AQT cloud through qiskit-aqt-provider, and `AQTBackend.check()`, which rejects
+  non-native gates, out-of-range angles and gates after a qubit's measurement. Amazon Braket stays the default.
+- `tests/test_aqt_ibex.py`: R and RXX checked entry by entry against the definitions, transpiled IBEX Q1 circuits
+  checked against the exact unitary and the angle ranges.
+
 ## [0.3.2] - 2026-11-28
 
 Quantinuum Helios native gates: the transpiler now emits U1q, Rz and the fixed-angle ZZ() instead of PRX.
