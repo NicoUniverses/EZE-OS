@@ -2,6 +2,29 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.4] - 2026-11-30
+
+Rigetti Cepheus-1-108Q joins the catalog with its native gates: RX at ±π/2 and ±π, RZ and CZ.
+
+### Added
+- `rigetti_cepheus_1_108q` (alias `cepheus`), a new `cloud` form: 108 qubits in twelve 9-qubit chiplets,
+  modeled as a 9×12 square lattice with up to four neighbours per qubit
+  ([AWS Quantum Technologies Blog](https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/),
+  2026-06-01). Fidelities 1q 0.999 and 2q 0.991, the published medians
+  ([Rigetti press release](https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07),
+  2026-04-07). Readout is not published there and stays at the default. All read 2026-11-30.
+- Native set `rx`, `rz`, `cz`: Cepheus accepts RX only at ±π/2 and ±π, RZ at any angle and CZ as its only
+  two-qubit gate ([qBraid Rigetti guide](https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti), read
+  2026-11-30); CZ replaces the iSWAP of Ankaa-2/Ankaa-3 (AWS blog).
+- `rigetti_cepheus_check()`, run by `BraketBackend` for Cepheus: rejects non-native gates and RX angles
+  without calibration. `backend_for()` sends Cepheus to Amazon Braket; Novera stays on OpenQASM export.
+- `tests/test_rigetti_cepheus.py`: RY synthesis, random 1q unitaries and transpiled Cepheus circuits checked
+  against the exact unitary.
+
+### Fixed
+- The Rigetti synthesis emitted RX at arbitrary angles. RY(θ) is now RX(π/2)·RZ(−θ)·RX(−π/2), or a single
+  RZ-conjugated RX when θ is ±π/2 or ±π, so every RX lands on a calibrated angle (also for Novera).
+
 ## [0.3.3] - 2026-11-29
 
 AQT IBEX Q1 native gates: the transpiler now emits R(θ, φ), RZ and RXX instead of RX/RY/RZ/RXX.

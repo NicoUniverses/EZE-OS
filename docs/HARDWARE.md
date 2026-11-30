@@ -30,6 +30,15 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | Rigetti | Novera full system | 9 | superconducting | two systems reported at about USD 5.7M | <https://www.rigetti.com/> |
 | Pasqal (France) | Orion | 140+ atoms | neutral atoms, analog | contract | <https://www.pasqal.com/> |
 
+## Cloud-only processors
+
+| Manufacturer | Model | Qubits | Technology | Access | Source |
+|---|---|---|---|---|---|
+| Rigetti | Cepheus-1-108Q | 108 | superconducting, twelve 9-qubit chiplets (3×4), tunable couplers; median 2q fidelity 99.1 % (~60 ns), median 1q 99.9 % (Rigetti, 2026-04-07) | Amazon Braket, general availability 2026-04-07; no public price | <https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/> |
+
+EZE OS models the Cepheus lattice as a 9×12 square grid (up to four neighbours per qubit, as AWS
+describes it); the live calibration can disable individual couplers.
+
 ## Desktop and educational machines
 
 | Manufacturer | Model | Qubits | Technology | Price | Source |
@@ -56,7 +65,8 @@ and hands the problem to D-Wave's Ocean SDK.
 | IonQ Forte | `gpi`, `gpi2` | `zz` (ZZ, angle in turns) | RZ tracked as a virtual frame; ZZ commutes with it. MS is Aria-only ([IonQ docs](https://docs.ionq.com/guides/getting-started-with-native-gates), read 2026-11-27) |
 | AQT IBEX Q1 | `r` (R(θ, φ), θ ∈ [0, π], φ ∈ [0, 2π]), `rz` | `rxx` (θ ∈ (0, π/2]) | The AQT API accepts only R, RZ, RXX and a final measurement; `AQTBackend.check()` enforces the ranges ([qiskit-aqt-provider guide](https://qiskit-community.github.io/qiskit-aqt-provider/guide.html), read 2026-11-29) |
 | QuantWare, SpinQ | `rx`, `ry`, `rz` | `cz` | depends on the buyer's control stack |
-| Rigetti | `rx`, `rz` | `cz`, `iswap` | |
+| Rigetti Cepheus-1-108Q | `rx` (only ±π/2 and ±π), `rz` (any angle) | `cz` | RY(θ) = RX(π/2)·RZ(−θ)·RX(−π/2); `rigetti_cepheus_check()` rejects uncalibrated RX. CZ replaces Ankaa's iSWAP ([qBraid guide](https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti), [AWS blog, 2026-06-01](https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/), read 2026-11-30). The AWS blog lists RX and RY; qBraid lists RX and RZ, which EZE OS follows |
+| Rigetti Novera | `rx`, `rz` | `cz`, `iswap` | native set not yet confirmed with a public source; RX is also emitted only at ±π/2 and ±π |
 
 Further reading used to compile this list:
 <https://postquantum.com/quantum-computing/merchant-qpu-market/>

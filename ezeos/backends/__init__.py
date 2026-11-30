@@ -1,7 +1,8 @@
 from .base import Backend, BackendUnavailable
 from .vendors import (REGISTRY, AQTBackend, BraketBackend, IBMBackend, IonQBackend, IQMBackend, LocalBackend,
-                      OpenQASMExportBackend, QuantinuumBackend, StabilizerBackend, backend_for)
+                      OpenQASMExportBackend, QuantinuumBackend, StabilizerBackend, backend_for,
+                      rigetti_cepheus_check)
 
 __all__ = ["Backend", "BackendUnavailable", "REGISTRY", "AQTBackend", "BraketBackend", "IBMBackend", "IonQBackend",
            "IQMBackend", "LocalBackend", "OpenQASMExportBackend", "QuantinuumBackend",
-           "StabilizerBackend", "backend_for"]
+           "StabilizerBackend", "backend_for", "rigetti_cepheus_check"]

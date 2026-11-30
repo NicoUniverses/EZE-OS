@@ -43,7 +43,7 @@ No third-party dependencies. Vendor SDKs are imported only when you use that ven
 ## Install
 
 ```bash
-pip install ezeos-0.3.3-py3-none-any.whl     # from the GitHub release
+pip install ezeos-0.3.4-py3-none-any.whl     # from the GitHub release
 # or from source
 pip install .
 ```
@@ -93,6 +93,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 |---|---|---|---|---|
 | QuantWare | Soprano-D5, Contralto-D21, Tenor-D64 | 5 / 21 / 64 | superconducting | OpenQASM 3 for your control stack |
 | Rigetti | Novera QPU | 9 | superconducting | OpenQASM 3 export |
+| Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ | Amazon Braket |
 | IQM | Spark, Radiance 20, Radiance 54 | 5 / 20 / 54 | superconducting | iqm-client |
 | IBM | Quantum System Two (Heron) | 156 | superconducting | Qiskit Runtime |
 | IonQ | Forte Enterprise | 36 | trapped ion | native JSON API |

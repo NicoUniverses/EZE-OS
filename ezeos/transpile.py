@@ -111,12 +111,10 @@ def synth_1q(u: G.Matrix, q: int, basis: Sequence[str]) -> List[Instruction]:
             out.append(Instruction("gpi2", (q,), (0.0,)))
         rz(phi)
         return out
-    if {"rx", "rz"} <= b and "ry" not in b:      # Rigetti: RY via RZ-conjugated RX
+    if {"rx", "rz"} <= b and "ry" not in b:      # Rigetti: RX only at +-pi/2, +-pi, RZ virtual
         rz(lam)
         if not _is_zero_angle(theta):
-            rz(-PI / 2)
-            out.append(Instruction("rx", (q,), (_wrap(theta),)))
-            rz(PI / 2)
+            out.extend(_rigetti_ry(theta, q))
         rz(phi)
         return _cleanup_rz(out)
     if {"ry", "rz"} <= b:                        # generic ZYZ
@@ -126,6 +124,23 @@ def synth_1q(u: G.Matrix, q: int, basis: Sequence[str]) -> List[Instruction]:
         rz(phi)
         return out
     raise ValueError(f"cannot synthesize single-qubit gates for basis {sorted(b)}")
+
+
+RIGETTI_RX_ANGLES = (PI / 2, -PI / 2, PI, -PI)
+
+
+def _rigetti_ry(theta: float, q: int) -> List[Instruction]:
+    """RY(theta) using RZ and RX restricted to +-pi/2 and +-pi (Rigetti Cepheus calibrations).
+
+    RY(theta) = RZ(pi/2) RX(theta) RZ(-pi/2) when theta is itself a calibrated RX angle,
+    otherwise RY(theta) = RX(pi/2) RZ(-theta) RX(-pi/2). Lists are in execution order.
+    """
+    t = _wrap(theta)
+    if any(abs(t - a) < 1e-10 for a in RIGETTI_RX_ANGLES):
+        return [Instruction("rz", (q,), (-PI / 2,)), Instruction("rx", (q,), (t,)),
+                Instruction("rz", (q,), (PI / 2,))]
+    return [Instruction("rx", (q,), (-PI / 2,)), Instruction("rz", (q,), (-t,)),
+            Instruction("rx", (q,), (PI / 2,))]
 
 
 def _cleanup_rz(seq: List[Instruction]) -> List[Instruction]:

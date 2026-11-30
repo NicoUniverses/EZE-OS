@@ -89,11 +89,35 @@ class BraketBackend(Backend):
         arn = self.options.get("device_arn")
         if not arn:
             raise BackendUnavailable("pass device_arn='arn:aws:braket:...' for the target QPU")
+        if self.device.key == "rigetti_cepheus_1_108q":
+            rigetti_cepheus_check(circuit)
         device = braket_aws.AwsDevice(arn)
         program = ir.Program(source=to_qasm3(circuit))
         task = device.run(program, shots=shots)
         counts = dict(task.result().measurement_counts)
         return Result(counts, shots, circuit.num_qubits, f"braket:{arn}", metadata={"task": task.id})
+
+
+CEPHEUS_NATIVE = ("rx", "rz", "cz")
+CEPHEUS_RX_ANGLES = (math.pi / 2, -math.pi / 2, math.pi, -math.pi)
+
+
+def rigetti_cepheus_check(circuit: Circuit, tol: float = 1e-9) -> None:
+    """Raise ValueError unless the circuit uses only Cepheus-1-108Q native instructions.
+
+    Cepheus accepts RX only at +-pi/2 and +-pi ("any other angle has no calibration"), RZ at any
+    angle, CZ as its only two-qubit gate, I and MEASURE. Source: qBraid Rigetti provider guide,
+    https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti (read 2026-11-30).
+    """
+    for ins in circuit:
+        if ins.name in ("measure", "barrier", "id"):
+            continue
+        if ins.name not in CEPHEUS_NATIVE:
+            raise ValueError(f"{ins.name} is not a Cepheus native gate; transpile for rigetti_cepheus_1_108q first")
+        if ins.name == "rx":
+            theta = ins.params[0]
+            if not any(abs(theta - a) < tol for a in CEPHEUS_RX_ANGLES):
+                raise ValueError(f"RX({theta}) has no Cepheus calibration; only +-pi/2 and +-pi")
 
 
 class IQMBackend(Backend):
@@ -294,9 +318,14 @@ DEFAULT_FOR_VENDOR = {
 }
 
 
+DEFAULT_FOR_DEVICE = {
+    "rigetti_cepheus_1_108q": "braket",   # cloud-only; Novera stays on OpenQASM export
+}
+
+
 def backend_for(device, kind: str = "auto", **options) -> Backend:
     if kind == "auto":
-        kind = DEFAULT_FOR_VENDOR.get(device.vendor, "local")
+        kind = DEFAULT_FOR_DEVICE.get(device.key) or DEFAULT_FOR_VENDOR.get(device.vendor, "local")
     try:
         cls = REGISTRY[kind]
     except KeyError:

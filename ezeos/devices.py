@@ -66,7 +66,7 @@ class Device:
     model: str
     qubits: int
     technology: str
-    form: str                 # "system" (full machine) or "qpu" (chip only) or "annealer"
+    form: str                 # "system" (full machine), "qpu" (chip only), "cloud" (service) or "annealer"
     native_gates: Tuple[str, ...]
     topology: Callable[[], List[Edge]]
     purchase: str             # how to buy / public price
@@ -100,6 +100,10 @@ class Device:
 IBM_NATIVE = ("rz", "sx", "x", "cz")
 IQM_NATIVE = ("prx", "cz")
 RIGETTI_NATIVE = ("rx", "rz", "cz", "iswap")
+# Cepheus: RX calibrated only at +-pi/2 and +-pi, RZ at any angle, CZ (no iSWAP), I and MEASURE
+# https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti (read 2026-11-30); CZ replaces the
+# iSWAP of Ankaa-2/Ankaa-3 per the AWS Quantum Technologies Blog, 2026-06-01 (read 2026-11-30)
+RIGETTI_CEPHEUS_NATIVE = ("rx", "rz", "cz")
 IONQ_ARIA_NATIVE = ("gpi", "gpi2", "ms")   # MS: Aria-class systems only
 IONQ_FORTE_NATIVE = ("gpi", "gpi2", "zz")  # ZZ: Forte-class systems only
 # https://docs.ionq.com/guides/getting-started-with-native-gates (read 2026-11-27)
@@ -155,6 +159,24 @@ _add(Device(
     source="https://www.rigetti.com/",
     sdk="pyQuil / Quil-T, or OpenQASM via Amazon Braket-compatible tooling",
     fidelity_2q=0.99, aliases=("novera",),
+))
+
+# --- cloud-only processors ------------------------------------------------
+_add(Device(
+    key="rigetti_cepheus_1_108q", vendor="Rigetti Computing", model="Cepheus-1-108Q", qubits=108,
+    technology="superconducting transmon, twelve 9-qubit chiplets, tunable couplers", form="cloud",
+    native_gates=RIGETTI_CEPHEUS_NATIVE,
+    # 3x4 array of 3x3 chiplets, up to four nearest neighbours per qubit (AWS blog, 2026-06-01);
+    # modeled as a 9x12 square lattice; live calibrations may disable individual couplers
+    topology=lambda: grid(9, 12),
+    purchase="Cloud access through Amazon Braket (general availability 2026-04-07); no public price",
+    source="https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07",
+    sdk="Amazon Braket (OpenQASM 3) / pyQuil",
+    # Rigetti, 2026-04-07: "99.1% median two-qubit gate fidelity" (~60 ns) and "99.9% median
+    # single-gate fidelity" (read 2026-11-30); readout fidelity not published there
+    fidelity_1q=0.999, fidelity_2q=0.991,
+    notes="RX only at +-pi/2 and +-pi; check circuits with rigetti_cepheus_check().",
+    aliases=("cepheus",),
 ))
 
 # --- full on-premises systems --------------------------------------------

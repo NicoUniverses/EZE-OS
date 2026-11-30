@@ -19,9 +19,10 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 ## 0.3.x: vendor native-gate corrections
 - [x] IonQ Forte: `zz` instead of `ms` (0.3.1)
 - [x] Quantinuum Helios: `u1q` (PhasedX) + `rz`, `zzmax` (ZZMax) and `rzz` (ZZPhase) (0.3.2)
-- [ ] Rigetti Cepheus generation: RX/RZ + `cz` (no `iswap`), with a public source
+- [x] Rigetti Cepheus-1-108Q: `rx` (only ±π/2, ±π), `rz`, `cz` (no `iswap`), 1q 0.999 / 2q 0.991 (0.3.4)
+- [ ] Rigetti Novera: confirm its current native set (iSWAP or CZ-only) with a public source
 - [x] AQT IBEX Q1: `r` (R(θ, φ)), `rz`, `rxx` with the documented angle ranges and 2q fidelity 0.977 (0.3.3)
-- [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3; IonQ and the rest pending)
+- [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3, Cepheus 0.3.4; IonQ and the rest pending)
 
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers
