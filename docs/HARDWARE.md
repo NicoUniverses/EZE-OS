@@ -22,7 +22,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | Manufacturer | Model | Qubits | Technology | Price | Source |
 |---|---|---|---|---|---|
 | IQM (Finland) | IQM Spark | 5 | superconducting | reported under EUR 1M | <https://iqm.tech/products/iqm-spark/> |
-| IQM | Radiance 20 / 54 | 20 / 54 | superconducting | quote | <https://iqm.tech/> |
+| IQM | Radiance 20 / 54 / 150 | 20 / 54 / 150 | superconducting, square lattice (54, 150); median CZ 99.51 % (20), 99.5 % (54); typical spec PRX ≥ 99.9 %, CZ ≥ 99.3 %, readout ≥ 97.0 %, PRX ≤ 40 ns, CZ ≤ 60 ns; delivery from 6 months (IQM, read 2026-12-01) | quote (no public price) | <https://iqm.tech/products/iqm-radiance/> |
 | IBM (USA) | Quantum System Two, Heron processors | 156 per Heron | superconducting | quote | <https://www.ibm.com/quantum> |
 | IonQ (USA) | Forte Enterprise | 36 | trapped ion | quote | <https://ionq.com/> |
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
@@ -55,12 +55,19 @@ describes it); the live calibration can disable individual couplers.
 Annealers do not run gate circuits. EZE OS models them with `ezeos.annealing.QUBO`
 and hands the problem to D-Wave's Ocean SDK.
 
+## Gate times
+
+`ezeos.timing.schedule()` builds an as-soon-as-possible schedule of a native circuit from published
+gate durations and reports the wall time, busy time and idle time per qubit. Only devices with
+published typical times have them: today IQM Radiance 150 (PRX 40 ns, CZ 60 ns). Readout time is
+not published, so measurements take `readout_ns` (default 0).
+
 ## Native gate sets used by the transpiler
 
 | Device family | Single-qubit | Two-qubit | Notes |
 |---|---|---|---|
 | IBM Heron | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change) |
-| IQM | `prx` | `cz` | RZ synthesized from PRX |
+| IQM | `prx` | `cz` | RZ synthesized from PRX. Radiance: "arbitrary X and Y rotations" and CZ native ([IQM Radiance](https://iqm.tech/products/iqm-radiance/), read 2026-12-01) |
 | Quantinuum Helios | `u1q` (TKET `PhasedX`), `rz` (virtual) | `zzmax` (ZZ() = exp(-iπ/4 Z⊗Z), TKET `ZZMax`), `rzz` (TKET `ZZPhase`) | CX uses the fixed-angle ZZ(); TKET angles are in units of π. Rxxyyzz (TK2) only on request ([Quantinuum docs](https://docs.quantinuum.com/systems/user_guide/hardware_user_guide/system_operation.html), read 2026-11-28) |
 | IonQ Forte | `gpi`, `gpi2` | `zz` (ZZ, angle in turns) | RZ tracked as a virtual frame; ZZ commutes with it. MS is Aria-only ([IonQ docs](https://docs.ionq.com/guides/getting-started-with-native-gates), read 2026-11-27) |
 | AQT IBEX Q1 | `r` (R(θ, φ), θ ∈ [0, π], φ ∈ [0, 2π]), `rz` | `rxx` (θ ∈ (0, π/2]) | The AQT API accepts only R, RZ, RXX and a final measurement; `AQTBackend.check()` enforces the ranges ([qiskit-aqt-provider guide](https://qiskit-community.github.io/qiskit-aqt-provider/guide.html), read 2026-11-29) |

@@ -30,6 +30,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Simulator | `ezeos.simulator` | Pure-Python state-vector simulator (up to 22 qubits), noise from device fidelities |
 | Stabilizer | `ezeos.stabilizer` | Clifford tableau simulator (Aaronson-Gottesman) for thousands of qubits, with Pauli and readout noise |
 | Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, price, source |
+| Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
 | Backends | `ezeos.backends` | Adapters for IBM, Amazon Braket, IQM, IonQ, Quantinuum, and OpenQASM 3 export |
 | Kernel | `ezeos.kernel` | Jobs, priority scheduler, device resource manager, audit log |
@@ -43,7 +44,7 @@ No third-party dependencies. Vendor SDKs are imported only when you use that ven
 ## Install
 
 ```bash
-pip install ezeos-0.3.4-py3-none-any.whl     # from the GitHub release
+pip install ezeos-0.3.5-py3-none-any.whl     # from the GitHub release
 # or from source
 pip install .
 ```
@@ -94,7 +95,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | QuantWare | Soprano-D5, Contralto-D21, Tenor-D64 | 5 / 21 / 64 | superconducting | OpenQASM 3 for your control stack |
 | Rigetti | Novera QPU | 9 | superconducting | OpenQASM 3 export |
 | Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ | Amazon Braket |
-| IQM | Spark, Radiance 20, Radiance 54 | 5 / 20 / 54 | superconducting | iqm-client |
+| IQM | Spark, Radiance 20, Radiance 54, Radiance 150 | 5 / 20 / 54 / 150 | superconducting; natives PRX, CZ | iqm-client |
 | IBM | Quantum System Two (Heron) | 156 | superconducting | Qiskit Runtime |
 | IonQ | Forte Enterprise | 36 | trapped ion | native JSON API |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |

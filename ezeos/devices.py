@@ -77,6 +77,9 @@ class Device:
     fidelity_readout: float = 0.98
     gate_model: bool = True
     notes: str = ""
+    # published typical gate durations in nanoseconds; None when the vendor does not publish them
+    gate_time_1q_ns: Optional[float] = None
+    gate_time_2q_ns: Optional[float] = None
     aliases: Tuple[str, ...] = field(default_factory=tuple)
 
     def coupling_map(self) -> List[Edge]:
@@ -187,18 +190,38 @@ _add(Device(
     source="https://iqm.tech/products/iqm-spark/", sdk="iqm-client / Qiskit-on-IQM / Cirq-on-IQM",
     fidelity_2q=0.985, aliases=("spark",),
 ))
+# IQM Radiance product page, https://iqm.tech/products/iqm-radiance/ (modified 2026-06-18, read 2026-12-01):
+# 20, 54 or 150 qubits; 54 and 150 on a square lattice with tunable couplers; arbitrary X/Y rotations
+# (PRX) and CZ native. Spec list, typical: median PRX >= 99.9 %, median CZ >= 99.3 %, median readout
+# >= 97.0 %, PRX <= 40 ns, CZ <= 60 ns (minimum guarantees: 99.7 %, 99.0 %, 95.0 %, 60 ns, 100 ns).
+# Radiance 20 FAQ: median CZ 99.51 % over 30 pairs. Radiance 54 benchmarks: median CZ 99.5 %.
+# No price is published; delivery "starting from 6 months".
+IQM_RADIANCE_SOURCE = "https://iqm.tech/products/iqm-radiance/"
 _add(Device(
     key="iqm_radiance_20", vendor="IQM Quantum Computers", model="IQM Radiance 20", qubits=20,
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
-    topology=lambda: grid(4, 5), purchase="Full system, sales quote",
-    source="https://iqm.tech/", sdk="iqm-client / Qiskit-on-IQM", fidelity_2q=0.99,
+    topology=lambda: grid(4, 5), purchase="Full system, sales quote (no public price)",
+    source=IQM_RADIANCE_SOURCE, sdk="iqm-client / Qiskit-on-IQM", fidelity_2q=0.9951,
+    notes="2q: median CZ over 30 pairs (IQM FAQ); the 20-qubit layout is not published, 4x5 grid assumed",
 ))
 _add(Device(
     key="iqm_radiance_54", vendor="IQM Quantum Computers", model="IQM Radiance 54", qubits=54,
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
-    topology=lambda: grid(6, 9), purchase="Full system, sales quote",
-    source="https://iqm.tech/", sdk="iqm-client / Qiskit-on-IQM", fidelity_2q=0.99,
+    topology=lambda: grid(6, 9), purchase="Full system, sales quote (no public price)",
+    source=IQM_RADIANCE_SOURCE, sdk="iqm-client / Qiskit-on-IQM", fidelity_2q=0.995,
+    notes="square lattice with tunable couplers; 2q: published median CZ",
     aliases=("radiance",),
+))
+_add(Device(
+    key="iqm_radiance_150", vendor="IQM Quantum Computers", model="IQM Radiance 150", qubits=150,
+    technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
+    topology=lambda: grid(10, 15), purchase="Full system, sales quote (no public price); delivery from 6 months",
+    source=IQM_RADIANCE_SOURCE, sdk="iqm-client / Qiskit-on-IQM",
+    fidelity_1q=0.999, fidelity_2q=0.993, fidelity_readout=0.97,
+    gate_time_1q_ns=40.0, gate_time_2q_ns=60.0,
+    notes="full square lattice; fidelities and gate times are IQM's typical spec values, "
+          "the 10x15 shape of the lattice is an EZE OS assumption",
+    aliases=("radiance_150",),
 ))
 _add(Device(
     key="ibm_system_two_heron", vendor="IBM", model="Quantum System Two (Heron r2)", qubits=156,

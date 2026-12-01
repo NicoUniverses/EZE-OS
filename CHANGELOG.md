@@ -2,6 +2,27 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.5] - 2026-12-01
+
+IQM Radiance 150 joins the catalog, the Radiance fidelities come from IQM's published data, and a new
+`ezeos.timing` module schedules native circuits with published gate times.
+
+### Added
+- `iqm_radiance_150` (alias `radiance_150`): 150 qubits on a full square lattice (modeled 10×15), PRX and CZ
+  native, typical spec fidelities 1q 0.999 / 2q 0.993 / readout 0.97 and gate times PRX 40 ns / CZ 60 ns
+  ([IQM Radiance](https://iqm.tech/products/iqm-radiance/), page modified 2026-06-18, read 2026-12-01).
+  No public price; IQM states delivery from 6 months.
+- `Device.gate_time_1q_ns` and `Device.gate_time_2q_ns`, set only where the vendor publishes them.
+- `ezeos.timing`: `schedule()` (as-soon-as-possible schedule with barriers, readout time and optional virtual
+  gates), `Schedule.duration`, `busy()`, `idle()`, `on_qubit()`, `gate_duration()`, `circuit_duration()` and
+  `timed_devices()`. First step toward the density-matrix simulator with T1/T2 relaxation.
+- `tests/test_iqm_radiance_timing.py`: catalog entry, lattice connectivity, transpiled Radiance circuits checked
+  against the exact unitary, and schedule timings.
+
+### Changed
+- IQM Radiance 20: 2q fidelity 0.9951 (median CZ over 30 pairs, IQM FAQ). Radiance 54: 0.995 (published median
+  CZ). Both now cite the Radiance product page instead of iqm.tech.
+
 ## [0.3.4] - 2026-11-30
 
 Rigetti Cepheus-1-108Q joins the catalog with its native gates: RX at ±π/2 and ±π, RZ and CZ.
