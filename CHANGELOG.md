@@ -2,6 +2,29 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.6] - 2026-12-02
+
+IBM Quantum Nighthawk joins the catalog and Rigetti Cepheus gets its newer two-qubit fidelity.
+
+### Added
+- `ibm_nighthawk` (aliases `nighthawk`, `ibm_miami`): cloud device, 120 qubits and 218 couplers on a square
+  lattice ([IBM blog, Nighthawk r2, 2026-08-31](https://www.ibm.com/quantum/blog/nighthawk-r2);
+  [What's new Q4 2025](https://www.ibm.com/quantum/blog/whats-new-q4-2025); read 2026-12-02). Native set assumed
+  CZ-based like Heron (IBM does not list it on those pages); fidelities stay at the EZE OS defaults because IBM
+  publishes no Nighthawk figure. Default backend: `ibm`.
+- `devices.grid_couplers(rows, cols)` and `devices.grid_shapes(qubits, couplers)`: find the full square lattices
+  that match a vendor's published qubit and coupler counts. For Nighthawk the only match is 10×12.
+- `tests/test_ibm_nighthawk.py`: lattice shapes against brute force, catalog entry, routing across the lattice
+  and transpiled circuits checked against the exact unitary.
+
+### Changed
+- Rigetti Cepheus-1-108Q: 2q fidelity 0.991 → 0.995, the median over the full 108 qubits from Rigetti's
+  [Q3 2026 results](https://www.globenewswire.com/news-release/2026/11/10/3400214/0/en/rigetti-computing-reports-third-quarter-2026-financial-results.html)
+  (2026-11-10; 99.6 % on an 80-qubit and 99.7 % on a 50-qubit sublattice, noted on the device).
+- IBM Quantum System Two (Heron): purchase now says On-Prem Plan, "an entirely dedicated on-premises quantum
+  system that is serviced and maintained by IBM Quantum"
+  ([plans overview](https://quantum.cloud.ibm.com/docs/guides/plans-overview), read 2026-12-02).
+
 ## [0.3.5] - 2026-12-01
 
 IQM Radiance 150 joins the catalog, the Radiance fidelities come from IQM's published data, and a new

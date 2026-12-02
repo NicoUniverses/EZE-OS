@@ -23,7 +23,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 |---|---|---|---|---|---|
 | IQM (Finland) | IQM Spark | 5 | superconducting | reported under EUR 1M | <https://iqm.tech/products/iqm-spark/> |
 | IQM | Radiance 20 / 54 / 150 | 20 / 54 / 150 | superconducting, square lattice (54, 150); median CZ 99.51 % (20), 99.5 % (54); typical spec PRX ≥ 99.9 %, CZ ≥ 99.3 %, readout ≥ 97.0 %, PRX ≤ 40 ns, CZ ≤ 60 ns; delivery from 6 months (IQM, read 2026-12-01) | quote (no public price) | <https://iqm.tech/products/iqm-radiance/> |
-| IBM (USA) | Quantum System Two, Heron processors | 156 per Heron | superconducting | quote | <https://www.ibm.com/quantum> |
+| IBM (USA) | Quantum System Two, Heron processors | 156 per Heron | superconducting | On-Prem Plan: dedicated system serviced and maintained by IBM; quote (no public price) | <https://www.ibm.com/quantum>, <https://quantum.cloud.ibm.com/docs/guides/plans-overview> (read 2026-12-02) |
 | IonQ (USA) | Forte Enterprise | 36 | trapped ion | quote | <https://ionq.com/> |
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
 | AQT (Austria) | IBEX Q1 | 12 | trapped ion (Ca+), 19-inch rack, fully connected; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18) | quote | <https://www.aqt.eu/>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
@@ -34,10 +34,17 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 
 | Manufacturer | Model | Qubits | Technology | Access | Source |
 |---|---|---|---|---|---|
-| Rigetti | Cepheus-1-108Q | 108 | superconducting, twelve 9-qubit chiplets (3×4), tunable couplers; median 2q fidelity 99.1 % (~60 ns), median 1q 99.9 % (Rigetti, 2026-04-07) | Amazon Braket, general availability 2026-04-07; no public price | <https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/> |
+| Rigetti | Cepheus-1-108Q | 108 | superconducting, twelve 9-qubit chiplets (3×4), tunable couplers; median 2q fidelity 99.5 % over 108 qubits, 99.6 % on an 80-qubit and 99.7 % on a 50-qubit sublattice (Rigetti Q3 2026 results, 2026-11-10; 99.1 % at launch, ~60 ns); median 1q 99.9 % (Rigetti, 2026-04-07) | Amazon Braket, general availability 2026-04-07; no public price | <https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07>, <https://www.globenewswire.com/news-release/2026/11/10/3400214/0/en/rigetti-computing-reports-third-quarter-2026-financial-results.html>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/> |
+| IBM | Quantum Nighthawk (first QPU `ibm_miami`; Nighthawk r2 since 2026-08-31) | 120 | superconducting, square lattice, 218 couplers, most qubits with four neighbours; no Nighthawk fidelity published ("Heron-class") | IBM Quantum Platform (Premium and Flex plans); no public price | <https://www.ibm.com/quantum/blog/nighthawk-r2>, <https://www.ibm.com/quantum/blog/whats-new-q4-2025> (read 2026-12-02) |
 
 EZE OS models the Cepheus lattice as a 9×12 square grid (up to four neighbours per qubit, as AWS
 describes it); the live calibration can disable individual couplers.
+
+IBM publishes only the counts for Nighthawk: 120 qubits and 218 couplers. `devices.grid_shapes(120, 218)`
+returns the only full square lattice with those counts, 10×12, which is the model EZE OS uses. IBM's
+Nighthawk pages do not list the native gates; EZE OS assumes the CZ-based IBM set (CZ, RZ, SX, X) from
+IBM's [native gates guide](https://quantum.cloud.ibm.com/docs/guides/native-gates). Check `backend.target`
+before a real run.
 
 ## Desktop and educational machines
 
@@ -66,7 +73,7 @@ not published, so measurements take `readout_ns` (default 0).
 
 | Device family | Single-qubit | Two-qubit | Notes |
 |---|---|---|---|
-| IBM Heron | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change) |
+| IBM Heron, Nighthawk | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change). Nighthawk assumed CZ-based like Heron |
 | IQM | `prx` | `cz` | RZ synthesized from PRX. Radiance: "arbitrary X and Y rotations" and CZ native ([IQM Radiance](https://iqm.tech/products/iqm-radiance/), read 2026-12-01) |
 | Quantinuum Helios | `u1q` (TKET `PhasedX`), `rz` (virtual) | `zzmax` (ZZ() = exp(-iπ/4 Z⊗Z), TKET `ZZMax`), `rzz` (TKET `ZZPhase`) | CX uses the fixed-angle ZZ(); TKET angles are in units of π. Rxxyyzz (TK2) only on request ([Quantinuum docs](https://docs.quantinuum.com/systems/user_guide/hardware_user_guide/system_operation.html), read 2026-11-28) |
 | IonQ Forte | `gpi`, `gpi2` | `zz` (ZZ, angle in turns) | RZ tracked as a virtual frame; ZZ commutes with it. MS is Aria-only ([IonQ docs](https://docs.ionq.com/guides/getting-started-with-native-gates), read 2026-11-27) |

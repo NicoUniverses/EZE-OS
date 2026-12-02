@@ -96,7 +96,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | Rigetti | Novera QPU | 9 | superconducting | OpenQASM 3 export |
 | Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ | Amazon Braket |
 | IQM | Spark, Radiance 20, Radiance 54, Radiance 150 | 5 / 20 / 54 / 150 | superconducting; natives PRX, CZ | iqm-client |
-| IBM | Quantum System Two (Heron) | 156 | superconducting | Qiskit Runtime |
+| IBM | Quantum System Two (Heron), Nighthawk (cloud) | 156 / 120 | superconducting; Nighthawk on a 10×12 square lattice | Qiskit Runtime |
 | IonQ | Forte Enterprise | 36 | trapped ion | native JSON API |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
 | AQT | IBEX Q1 | 12 | trapped ion; natives R, RZ, RXX | Amazon Braket / qiskit-aqt-provider (`aqt`) |

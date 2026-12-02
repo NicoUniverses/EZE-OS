@@ -6,6 +6,8 @@ References (read 2026-11-30):
 - AWS Quantum Technologies Blog, 2026-06-01: CZ replaces the iSWAP of Ankaa-2 and Ankaa-3;
   twelve 9-qubit chiplets in a 3x4 array, up to four nearest neighbours per qubit.
 - Rigetti press release, 2026-04-07: 99.1 % median 2q fidelity (~60 ns), 99.9 % median 1q fidelity.
+- Rigetti Q3 2026 results, 2026-11-10 (read 2026-12-02): 99.5 % median 2q fidelity on the full
+  108 qubits, which replaces the launch figure in the catalog.
 """
 import math
 import random
@@ -66,7 +68,8 @@ def test_cepheus_catalog_entry():
     assert max(len(v) for v in nb.values()) == 4          # up to four nearest neighbours
     assert all(nb[q] for q in range(108))                 # every qubit is coupled
     assert dev.fidelity_1q == pytest.approx(0.999)
-    assert dev.fidelity_2q == pytest.approx(0.991)
+    assert dev.fidelity_2q == pytest.approx(0.995)          # Rigetti Q3 2026, full 108 qubits
+    assert "80-qubit" in dev.notes and "50-qubit" in dev.notes
     assert D.get("cepheus") is dev
 
 

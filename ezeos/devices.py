@@ -38,6 +38,29 @@ def grid(rows: int, cols: int) -> List[Edge]:
     return edges
 
 
+def grid_couplers(rows: int, cols: int) -> int:
+    """Number of nearest-neighbour couplers of a full ``rows x cols`` square lattice."""
+    if rows < 1 or cols < 1:
+        raise ValueError("rows and cols must be positive")
+    return 2 * rows * cols - rows - cols
+
+
+def grid_shapes(qubits: int, couplers: int) -> List[Tuple[int, int]]:
+    """All ``(rows, cols)`` with ``rows <= cols`` whose full square lattice has exactly
+    ``qubits`` qubits and ``couplers`` couplers.
+
+    Vendors often publish only the two counts. When exactly one shape matches, the
+    published numbers pin the lattice down; otherwise the shape is an assumption.
+    """
+    if qubits < 1 or couplers < 0:
+        raise ValueError("qubits must be positive and couplers non-negative")
+    shapes = []
+    for rows in range(1, int(qubits ** 0.5) + 1):
+        if qubits % rows == 0 and grid_couplers(rows, qubits // rows) == couplers:
+            shapes.append((rows, qubits // rows))
+    return shapes
+
+
 def star(n: int) -> List[Edge]:
     """Qubit 0 in the centre (IQM Spark-like)."""
     return [(0, i) for i in range(1, n)]
@@ -175,11 +198,33 @@ _add(Device(
     purchase="Cloud access through Amazon Braket (general availability 2026-04-07); no public price",
     source="https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07",
     sdk="Amazon Braket (OpenQASM 3) / pyQuil",
-    # Rigetti, 2026-04-07: "99.1% median two-qubit gate fidelity" (~60 ns) and "99.9% median
-    # single-gate fidelity" (read 2026-11-30); readout fidelity not published there
-    fidelity_1q=0.999, fidelity_2q=0.991,
-    notes="RX only at +-pi/2 and +-pi; check circuits with rigetti_cepheus_check().",
+    # Rigetti, 2026-04-07: "99.9% median single-gate fidelity" (read 2026-11-30).
+    # Rigetti Q3 2026 results, 2026-11-10: "Cepheus-1-108Q achieved 99.5% median two-qubit gate
+    # fidelity", 99.6 % on an 80-qubit sublattice and 99.7 % on a 50-qubit sublattice
+    # (read 2026-12-02); the 2026-04-07 launch figure was 99.1 %. Readout not published.
+    fidelity_1q=0.999, fidelity_2q=0.995,
+    notes="RX only at +-pi/2 and +-pi; check circuits with rigetti_cepheus_check(). "
+          "2q median over the full 108 qubits (99.6 % on an 80-qubit and 99.7 % on a "
+          "50-qubit sublattice, Rigetti Q3 2026).",
     aliases=("cepheus",),
+))
+# IBM Quantum Nighthawk (first QPU: ibm_miami): "120 qubits, 218 couplers", square lattice, available
+# to Premium and Flex Plan users (IBM blog "What's new Q4 2025"); Nighthawk r2 "available now" on IBM
+# Quantum Platform, most qubits with four neighbours (IBM blog, 2026-08-31). Both read 2026-12-02.
+# grid_shapes(120, 218) == [(10, 12)], so the published counts fix a full 10x12 lattice.
+# IBM does not list Nighthawk's natives on those pages; EZE OS assumes the CZ-based IBM set
+# (CZ, RZ, SX, X) of quantum.cloud.ibm.com/docs/guides/native-gates. Fidelities: no public figure
+# ("Heron-class"), so the catalog keeps the EZE OS defaults.
+_add(Device(
+    key="ibm_nighthawk", vendor="IBM", model="Quantum Nighthawk", qubits=120,
+    technology="superconducting transmon, square lattice, 218 tunable couplers", form="cloud",
+    native_gates=IBM_NATIVE, topology=lambda: grid(10, 12),
+    purchase="Cloud access through IBM Quantum Platform (Premium and Flex plans); no public price",
+    source="https://www.ibm.com/quantum/blog/nighthawk-r2",
+    sdk="Qiskit + qiskit-ibm-runtime",
+    notes="native set assumed CZ-based like Heron, confirm with backend.target; fidelities are "
+          "EZE OS defaults (IBM publishes no Nighthawk figure)",
+    aliases=("nighthawk", "ibm_miami"),
 ))
 
 # --- full on-premises systems --------------------------------------------
@@ -226,7 +271,10 @@ _add(Device(
 _add(Device(
     key="ibm_system_two_heron", vendor="IBM", model="Quantum System Two (Heron r2)", qubits=156,
     technology="superconducting transmon", form="system", native_gates=IBM_NATIVE,
-    topology=lambda: heavy_hex_like(156), purchase="Full system, contact IBM (no public price)",
+    topology=lambda: heavy_hex_like(156),
+    # IBM On-Prem Plan: "an entirely dedicated on-premises quantum system that is serviced and
+    # maintained by IBM Quantum" (quantum.cloud.ibm.com/docs/guides/plans-overview, read 2026-12-02)
+    purchase="On-Prem Plan: dedicated system serviced and maintained by IBM; contact IBM (no public price)",
     source="https://www.ibm.com/quantum", sdk="Qiskit + qiskit-ibm-runtime", fidelity_2q=0.997,
     aliases=("ibm", "heron"),
 ))

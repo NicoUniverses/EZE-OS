@@ -19,11 +19,13 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 ## 0.3.x: vendor native-gate corrections
 - [x] IonQ Forte: `zz` instead of `ms` (0.3.1)
 - [x] Quantinuum Helios: `u1q` (PhasedX) + `rz`, `zzmax` (ZZMax) and `rzz` (ZZPhase) (0.3.2)
-- [x] Rigetti Cepheus-1-108Q: `rx` (only ±π/2, ±π), `rz`, `cz` (no `iswap`), 1q 0.999 / 2q 0.991 (0.3.4)
+- [x] Rigetti Cepheus-1-108Q: `rx` (only ±π/2, ±π), `rz`, `cz` (no `iswap`), 1q 0.999 / 2q 0.991 (0.3.4); 2q 0.995 median from the Q3 2026 results (0.3.6)
 - [ ] Rigetti Novera: confirm its current native set (iSWAP or CZ-only) with a public source
 - [x] AQT IBEX Q1: `r` (R(θ, φ)), `rz`, `rxx` with the documented angle ranges and 2q fidelity 0.977 (0.3.3)
 - [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3, Cepheus 0.3.4, IQM Radiance 0.3.5; IonQ and the rest pending)
 - [x] IQM Radiance 150 in the catalog with typical spec fidelities and gate times (0.3.5)
+- [x] IBM Quantum Nighthawk (120 qubits, 218 couplers) as a cloud device; `grid_shapes()` derives its 10×12 lattice from the published counts; Heron marked as On-Prem Plan (0.3.6)
+- [ ] IBM Heron: real heavy-hex coupling map instead of `heavy_hex_like()`, and the r3 revision (needs a public coupling map)
 - [ ] IQM Halocene 150 (QEC line, 2q target 99.7 %, available end of 2026): waiting for a published topology
 
 ## Next
