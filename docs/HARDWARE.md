@@ -11,7 +11,7 @@ out of date**: check with the manufacturer before relying on it.
 | QuantWare (Netherlands) | Soprano-D5 | 5 | superconducting transmon | from EUR 60,000 | <https://quantware.com/product/soprano> |
 | QuantWare | Contralto-D21 | 21 | superconducting transmon | from EUR 300,000 | <https://quantware.com/product/contralto> |
 | QuantWare | Tenor-D64 | 64 | superconducting transmon | on request | <https://www.quantware.com/product/tenor> |
-| Rigetti Computing (USA) | Novera QPU | 9 | superconducting, tunable couplers | about USD 900,000 for the QPU | <https://www.rigetti.com/> |
+| Rigetti Computing (USA) | Novera QPU | 9 | superconducting, tunable couplers | about USD 900,000 for the QPU | <https://rigetti.com/novera> |
 
 A bare QPU needs a dilution refrigerator and room-temperature control electronics
 (for example Qblox, Quantum Machines or Zurich Instruments). EZE OS stops at the gate level:
@@ -24,7 +24,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | IQM (Finland) | IQM Spark | 5 | superconducting | reported under EUR 1M | <https://iqm.tech/products/iqm-spark/> |
 | IQM | Radiance 20 / 54 / 150 | 20 / 54 / 150 | superconducting, square lattice (54, 150); median CZ 99.51 % (20), 99.5 % (54); typical spec PRX ≥ 99.9 %, CZ ≥ 99.3 %, readout ≥ 97.0 %, PRX ≤ 40 ns, CZ ≤ 60 ns; delivery from 6 months (IQM, read 2026-12-01) | quote (no public price) | <https://iqm.tech/products/iqm-radiance/> |
 | IBM (USA) | Quantum System Two, Heron processors | 156 per Heron | superconducting | On-Prem Plan: dedicated system serviced and maintained by IBM; quote (no public price) | <https://www.ibm.com/quantum>, <https://quantum.cloud.ibm.com/docs/guides/plans-overview> (read 2026-12-02) |
-| IonQ (USA) | Forte Enterprise | 36 | trapped ion | quote | <https://ionq.com/> |
+| IonQ (USA) | Forte Enterprise | 36 | trapped ion | quote | <https://ionq.com/quantum-systems/forte-enterprise> |
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
 | AQT (Austria) | IBEX Q1 | 12 | trapped ion (Ca+), 19-inch rack, fully connected; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18) | quote | <https://www.aqt.eu/>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
 | Rigetti | Novera full system | 9 | superconducting | two systems reported at about USD 5.7M | <https://www.rigetti.com/> |
@@ -66,8 +66,23 @@ and hands the problem to D-Wave's Ocean SDK.
 
 `ezeos.timing.schedule()` builds an as-soon-as-possible schedule of a native circuit from published
 gate durations and reports the wall time, busy time and idle time per qubit. Only devices with
-published typical times have them: today IQM Radiance 150 (PRX 40 ns, CZ 60 ns). Readout time is
-not published, so measurements take `readout_ns` (default 0).
+published typical times have them: IQM Radiance 150 (PRX 40 ns, CZ 60 ns) and IQM Spark (1q 20 ns,
+CZ 60 ns; [IQM Spark](https://iqm.tech/products/iqm-spark/), read 2026-12-03). Measurements take the
+`readout_ns` passed in, else `Device.readout_ns`, else 0; no vendor in the catalog publishes a readout
+time yet.
+
+## Coherence (T1 / T2)
+
+`Device.t1_us`, `t2_us`, `t2_kind` and `readout_ns` hold published figures only (`None` otherwise), and
+every device satisfies T2 ≤ 2·T1. `ezeos.timing.idle_relaxation(schedule, device)` turns each qubit's idle
+time into the relaxation probability `1 - exp(-t/T1)` and the coherence factor `exp(-t/T2)`.
+
+| Device | T1 | T2 | Other published figures | Source (read 2026-12-03) |
+|---|---|---|---|---|
+| Rigetti Novera | 32 µs (median) | 26 µs (median, kind not stated) | 1q 99.9 %, 2q 99.6 % (median) | [rigetti.com/novera](https://rigetti.com/novera) |
+| IonQ Forte Enterprise | 10–100 s (EZE OS keeps 10 s) | ~1 s | 1Q error 0.02 %, 2Q error 0.4 %, SPAM 0.5 % | [Forte Enterprise](https://ionq.com/quantum-systems/forte-enterprise) |
+| Quantinuum Helios | not published | "~seconds" (no figure, kept `None`) | | [Helios data sheet v1.2](https://docs.quantinuum.com/systems/data_sheets/Quantinuum%20Helios%20Product%20Data%20Sheet.pdf) |
+| IQM Spark, Radiance | not published | not published | | IQM product pages |
 
 ## Native gate sets used by the transpiler
 

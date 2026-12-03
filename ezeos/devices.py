@@ -103,10 +103,26 @@ class Device:
     # published typical gate durations in nanoseconds; None when the vendor does not publish them
     gate_time_1q_ns: Optional[float] = None
     gate_time_2q_ns: Optional[float] = None
+    # published coherence and readout figures; None when the vendor does not publish them.
+    # t2_kind says how T2 was measured ("echo", "ramsey") or None when the source does not say.
+    t1_us: Optional[float] = None
+    t2_us: Optional[float] = None
+    t2_kind: Optional[str] = None
+    readout_ns: Optional[float] = None
     aliases: Tuple[str, ...] = field(default_factory=tuple)
 
     def coupling_map(self) -> List[Edge]:
         return self.topology()
+
+    def has_coherence(self) -> bool:
+        """True when the vendor publishes both T1 and T2 for this device."""
+        return self.t1_us is not None and self.t2_us is not None
+
+    def coherence_consistent(self) -> bool:
+        """Physical bound T2 <= 2*T1 (vacuously true when either value is unpublished)."""
+        if not self.has_coherence():
+            return True
+        return 0 < self.t2_us <= 2 * self.t1_us
 
     def neighbors(self) -> Dict[int, List[int]]:
         nb: Dict[int, List[int]] = {q: [] for q in range(self.qubits)}
@@ -182,9 +198,12 @@ _add(Device(
     technology="superconducting transmon (Ankaa-class, tunable couplers)", form="qpu",
     native_gates=RIGETTI_NATIVE, topology=lambda: grid(3, 3),
     purchase="QPU from USD 900,000; full Novera system with fridge and control also sold",
-    source="https://www.rigetti.com/",
+    source="https://rigetti.com/novera",
     sdk="pyQuil / Quil-T, or OpenQASM via Amazon Braket-compatible tooling",
-    fidelity_2q=0.99, aliases=("novera",),
+    # Novera page (read 2026-12-03), "Median Time Duration (µs)": T1 Lifetime 32, T2 Lifetime 26
+    # (T2 kind not stated); "Median Fidelity (per op.)": single-qubit 99.9 %, two-qubit 99.6 %.
+    # Rigetti: "Customer performance may vary ... and is not guaranteed."
+    fidelity_1q=0.999, fidelity_2q=0.996, t1_us=32.0, t2_us=26.0, aliases=("novera",),
 ))
 
 # --- cloud-only processors ------------------------------------------------
@@ -233,7 +252,11 @@ _add(Device(
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=lambda: star(5), purchase="Full system, reported under EUR 1M",
     source="https://iqm.tech/products/iqm-spark/", sdk="iqm-client / Qiskit-on-IQM / Cirq-on-IQM",
-    fidelity_2q=0.985, aliases=("spark",),
+    # IQM Spark page (read 2026-12-03), typical: median 1q >= 99.9 %, median CZ >= 99.0 %,
+    # median readout >= 97 %, 1q <= 20 ns, CZ <= 60 ns (minimum: 99.7 %, 98.0 %, 95 %, 40 ns, 100 ns).
+    # T1, T2 and readout time are not published.
+    fidelity_1q=0.999, fidelity_2q=0.99, fidelity_readout=0.97,
+    gate_time_1q_ns=20.0, gate_time_2q_ns=60.0, aliases=("spark",),
 ))
 # IQM Radiance product page, https://iqm.tech/products/iqm-radiance/ (modified 2026-06-18, read 2026-12-01):
 # 20, 54 or 150 qubits; 54 and 150 on a square lattice with tunable couplers; arbitrary X/Y rotations
@@ -282,8 +305,12 @@ _add(Device(
     key="ionq_forte_enterprise", vendor="IonQ", model="Forte Enterprise", qubits=36,
     technology="trapped ion (Yb+)", form="system", native_gates=IONQ_FORTE_NATIVE,
     topology=lambda: all_to_all(36), purchase="Full system, contact sales",
-    source="https://ionq.com/", sdk="IonQ API (native gates JSON) / Amazon Braket / Qiskit-IonQ",
-    fidelity_2q=0.995, aliases=("ionq", "forte"),
+    source="https://ionq.com/quantum-systems/forte-enterprise",
+    sdk="IonQ API (native gates JSON) / Amazon Braket / Qiskit-IonQ",
+    # Forte Enterprise page (read 2026-12-03): 1Q gate error 0.02 %, 2Q gate error 0.4 %,
+    # SPAM error 0.5 %, "T1 & T2: 10-100s, ~1s". T1 keeps the low end of the published range.
+    fidelity_1q=0.9998, fidelity_2q=0.996, fidelity_readout=0.995,
+    t1_us=10e6, t2_us=1e6, aliases=("ionq", "forte"),
 ))
 _add(Device(
     key="quantinuum_helios", vendor="Quantinuum", model="Helios", qubits=98,

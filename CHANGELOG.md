@@ -2,6 +2,28 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.7] - 2026-12-03
+
+Devices carry published coherence and readout figures, and the timing schedule can say how much each
+idle qubit decays.
+
+### Added
+- `Device.t1_us`, `t2_us`, `t2_kind` and `readout_ns` (all `None` unless the vendor publishes them),
+  `Device.has_coherence()` and `Device.coherence_consistent()` (T2 ≤ 2·T1, checked for every device).
+- `timing.idle_relaxation(schedule, device)`: per-qubit `(1 - exp(-t/T1), exp(-t/T2))` from the idle
+  time, the parameters of the zero-temperature thermal-relaxation channel; `timing.coherent_devices()`.
+- `tests/test_coherence.py`.
+
+### Changed
+- Rigetti Novera: T1 32 µs, T2 26 µs (median), 1q 0.999, 2q 0.99 → 0.996, source
+  [rigetti.com/novera](https://rigetti.com/novera) (read 2026-12-03; T2 kind not stated).
+- IonQ Forte Enterprise: 1q 0.999 → 0.9998, 2q 0.995 → 0.996, readout 0.98 → 0.995, T1 10 s (low end of the
+  published 10–100 s) and T2 ~1 s, source [Forte Enterprise](https://ionq.com/quantum-systems/forte-enterprise)
+  (read 2026-12-03).
+- IQM Spark: typical gate times 1q 20 ns and CZ 60 ns, 1q 0.999, 2q 0.985 → 0.99, readout 0.97
+  ([IQM Spark](https://iqm.tech/products/iqm-spark/), read 2026-12-03).
+- `timing.schedule()` and friends: `readout_ns=None` now falls back to `Device.readout_ns`, then 0.
+
 ## [0.3.6] - 2026-12-02
 
 IBM Quantum Nighthawk joins the catalog and Rigetti Cepheus gets its newer two-qubit fidelity.

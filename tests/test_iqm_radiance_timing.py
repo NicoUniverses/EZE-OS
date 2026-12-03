@@ -128,9 +128,9 @@ def test_virtual_gates_take_no_time():
 def test_devices_without_published_times_are_rejected():
     c = Circuit(2).cz(0, 1)
     with pytest.raises(ValueError, match="no published gate times"):
-        T.schedule(c, D.get("iqm_spark"))
+        T.schedule(c, D.get("iqm_radiance_54"))
     timed = T.timed_devices()
-    assert _rad() in timed and D.get("iqm_spark") not in timed
+    assert _rad() in timed and D.get("iqm_radiance_54") not in timed
 
 
 def test_wider_gates_must_be_transpiled_first():

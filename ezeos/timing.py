@@ -7,13 +7,18 @@ take on that chip?" for devices whose vendor publishes typical gate times.
 
 Only published durations are used (``Device.gate_time_1q_ns`` and
 ``Device.gate_time_2q_ns``); a device without them raises ``ValueError``.
-Readout time is not published by most vendors, so measurements take
-``readout_ns`` (default 0) and the caller decides.
+Readout time is not published by most vendors: measurements take the
+``readout_ns`` the caller passes, else ``Device.readout_ns`` when the vendor
+publishes it, else 0.
+
+:func:`idle_relaxation` turns each qubit's idle time into the T1/T2 decay it
+suffers, using the published ``Device.t1_us`` and ``Device.t2_us``.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Optional
+import math
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from .circuit import Circuit, Instruction
 from .devices import Device
@@ -74,16 +79,23 @@ class Schedule:
         return [s for s in self.slots if q in s.instruction.qubits and s.instruction.name != "barrier"]
 
 
+def _readout(device: Device, readout_ns: Optional[float]) -> float:
+    if readout_ns is not None:
+        return float(readout_ns)
+    return float(device.readout_ns) if device.readout_ns is not None else 0.0
+
+
 def gate_duration(ins: Instruction, device: Device, virtual: Iterable[str] = (),
-                  readout_ns: float = 0.0) -> float:
+                  readout_ns: Optional[float] = None) -> float:
     """Duration in ns of one instruction on ``device``.
 
-    Gates named in ``virtual`` (for example frame-change RZ) take zero time.
+    Gates named in ``virtual`` (for example frame-change RZ) take zero time. Measure and
+    reset take ``readout_ns``, else the device's published readout time, else 0.
     """
     if ins.name == "barrier":
         return 0.0
     if ins.name in ("measure", "reset"):
-        return float(readout_ns)
+        return _readout(device, readout_ns)
     if ins.name in set(virtual):
         return 0.0
     t1q, t2q = device.gate_time_1q_ns, device.gate_time_2q_ns
@@ -97,7 +109,7 @@ def gate_duration(ins: Instruction, device: Device, virtual: Iterable[str] = (),
 
 
 def schedule(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
-             readout_ns: float = 0.0, check_native: bool = True) -> Schedule:
+             readout_ns: Optional[float] = None, check_native: bool = True) -> Schedule:
     """As-soon-as-possible schedule of ``circuit`` on ``device``.
 
     Every instruction starts when all of its qubits are free; a barrier aligns its
@@ -123,7 +135,7 @@ def schedule(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
 
 
 def circuit_duration(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
-                     readout_ns: float = 0.0) -> float:
+                     readout_ns: Optional[float] = None) -> float:
     """Wall time in ns of a native circuit on ``device`` (shortcut for ``schedule(...).duration``)."""
     return schedule(circuit, device, virtual, readout_ns).duration
 
@@ -134,3 +146,31 @@ def timed_devices(devices: Optional[Iterable[Device]] = None) -> List[Device]:
 
     pool = list(devices) if devices is not None else unique()
     return [d for d in pool if d.gate_time_1q_ns is not None and d.gate_time_2q_ns is not None]
+
+
+def idle_relaxation(sched: Schedule, device: Device,
+                    until_end: bool = True) -> Dict[int, Tuple[float, float]]:
+    """T1/T2 decay each qubit suffers while idle in ``sched`` on ``device``.
+
+    Returns ``{qubit: (gamma, coherence)}`` with ``gamma = 1 - exp(-t/T1)``, the
+    probability that an excited qubit relaxes to |0>, and ``coherence = exp(-t/T2)``,
+    the factor that multiplies the off-diagonal terms of its density matrix, where
+    ``t`` is the qubit's idle time. These are the parameters of the thermal-relaxation
+    channel (zero temperature) the planned density-matrix engine will apply.
+    Raises ``ValueError`` when the device has no published T1/T2.
+    """
+    if not device.has_coherence():
+        raise ValueError(f"{device.model} has no published T1/T2")
+    t1_ns, t2_ns = device.t1_us * 1e3, device.t2_us * 1e3
+    out: Dict[int, Tuple[float, float]] = {}
+    for q, t in sched.idle(until_end).items():
+        out[q] = (1.0 - math.exp(-t / t1_ns), math.exp(-t / t2_ns))
+    return out
+
+
+def coherent_devices(devices: Optional[Iterable[Device]] = None) -> List[Device]:
+    """Catalog devices whose vendor publishes both T1 and T2."""
+    from .devices import unique
+
+    pool = list(devices) if devices is not None else unique()
+    return [d for d in pool if d.has_coherence()]

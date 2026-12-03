@@ -22,7 +22,7 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] Rigetti Cepheus-1-108Q: `rx` (only ±π/2, ±π), `rz`, `cz` (no `iswap`), 1q 0.999 / 2q 0.991 (0.3.4); 2q 0.995 median from the Q3 2026 results (0.3.6)
 - [ ] Rigetti Novera: confirm its current native set (iSWAP or CZ-only) with a public source
 - [x] AQT IBEX Q1: `r` (R(θ, φ)), `rz`, `rxx` with the documented angle ranges and 2q fidelity 0.977 (0.3.3)
-- [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3, Cepheus 0.3.4, IQM Radiance 0.3.5; IonQ and the rest pending)
+- [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3, Cepheus 0.3.4, IQM Radiance 0.3.5; IonQ Forte, Rigetti Novera and IQM Spark 0.3.7; QuantWare, IBM Heron and SpinQ pending)
 - [x] IQM Radiance 150 in the catalog with typical spec fidelities and gate times (0.3.5)
 - [x] IBM Quantum Nighthawk (120 qubits, 218 couplers) as a cloud device; `grid_shapes()` derives its 10×12 lattice from the published counts; Heron marked as On-Prem Plan (0.3.6)
 - [ ] IBM Heron: real heavy-hex coupling map instead of `heavy_hex_like()`, and the r3 revision (needs a public coupling map)
@@ -31,7 +31,7 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers
 - [ ] Doctrine DBAL middleware that logs QQL next to SQL
-- [ ] Density-matrix simulator with T1/T2 relaxation and crosstalk (step 1 done in 0.3.5: `ezeos.timing`, ASAP schedule with per-qubit idle time from published gate times; next: T1/T2 values per chip and the density-matrix engine)
+- [ ] Density-matrix simulator with T1/T2 relaxation and crosstalk (step 1 done in 0.3.5: `ezeos.timing`, ASAP schedule with per-qubit idle time from published gate times; step 2 in 0.3.7: published T1/T2 for Novera and IonQ Forte, `Device.readout_ns`, `timing.idle_relaxation`; next: T1/T2 for the other chips as vendors publish them, and the density-matrix engine)
 - [ ] SABRE-style lookahead routing and noise-aware initial layout
 - [ ] Two-qubit KAK decomposition and native iSWAP / ECR synthesis
 - [ ] OpenQASM 3 parser (classical control, mid-circuit measurement)
