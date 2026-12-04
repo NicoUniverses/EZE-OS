@@ -2,6 +2,25 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.8] - 2026-12-04
+
+AQT's purchasable rack system, MARMOT, joins the catalog; IBEX Q1 is now listed as a cloud device.
+
+### Added
+- AQT MARMOT (`aqt_marmot`, alias `marmot`): 20 fully connected trapped-ion qubits, natives RZ, R, RXX,
+  1q 0.9996, 2q 0.9847 (all pairs, 11-qubit register), T1 1.165 s, T2 0.5 s (low end of the published
+  0.5–1.2 s, kind not stated), on-premises by quote. Gate times are published only as a 10–100 µs range
+  and readout time not at all, so they stay `None`. Source [aqt.eu/marmot](https://www.aqt.eu/marmot/)
+  (read 2026-12-04).
+- `Device.max_gates` (published per-circuit gate limit; 2000 for MARMOT) and `backends.vendors.gate_count()`.
+  `AQTBackend.check(..., max_gates=)` and `AQTBackend.run()` reject longer circuits before submitting.
+- `tests/test_aqt_marmot.py`.
+
+### Changed
+- AQT IBEX Q1: `form` "system" → "cloud" (Amazon Braket); MARMOT is AQT's rack system. The `aqt` alias
+  still points to IBEX Q1.
+- `backend_for(MARMOT)` defaults to the `aqt` backend; IBEX Q1 keeps `braket`.
+
 ## [0.3.7] - 2026-12-03
 
 Devices carry published coherence and readout figures, and the timing schedule can say how much each

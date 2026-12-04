@@ -99,7 +99,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | IBM | Quantum System Two (Heron), Nighthawk (cloud) | 156 / 120 | superconducting; Nighthawk on a 10×12 square lattice | Qiskit Runtime |
 | IonQ | Forte Enterprise | 36 | trapped ion; 2q 99.6 % | native JSON API |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
-| AQT | IBEX Q1 | 12 | trapped ion; natives R, RZ, RXX | Amazon Braket / qiskit-aqt-provider (`aqt`) |
+| AQT | MARMOT (on-prem), IBEX Q1 (cloud) | 20 / 12 | trapped ion; natives R, RZ, RXX; MARMOT T1 1.165 s | qiskit-aqt-provider (`aqt`) / Amazon Braket |
 | SpinQ | Gemini Mini, Triangulum | 2 / 3 | NMR, desktop | OpenQASM export |
 | D-Wave | Advantage2 | 4,400+ | annealing | `ezeos.annealing` + Ocean |
 

@@ -54,7 +54,7 @@ def test_unpublished_coherence_stays_none():
         d = D.get(key)
         assert d.t1_us is None and d.t2_us is None and d.readout_ns is None, key
     keys = {d.key for d in T.coherent_devices()}
-    assert keys == {"rigetti_novera", "ionq_forte_enterprise"}
+    assert keys == {"rigetti_novera", "ionq_forte_enterprise", "aqt_marmot"}
 
 
 def test_spark_gate_times_and_fidelities():

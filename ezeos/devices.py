@@ -109,6 +109,8 @@ class Device:
     t2_us: Optional[float] = None
     t2_kind: Optional[str] = None
     readout_ns: Optional[float] = None
+    # published maximum number of gate operations per circuit; None when not published
+    max_gates: Optional[int] = None
     aliases: Tuple[str, ...] = field(default_factory=tuple)
 
     def coupling_map(self) -> List[Edge]:
@@ -323,13 +325,28 @@ _add(Device(
 ))
 _add(Device(
     key="aqt_ibex_q1", vendor="Alpine Quantum Technologies (AQT)", model="IBEX Q1", qubits=12,
-    technology="trapped ion (Ca+), 19-inch rack", form="system", native_gates=AQT_NATIVE,
-    topology=lambda: all_to_all(12), purchase="Full system, sales quote",
+    technology="trapped ion (Ca+), 19-inch rack", form="cloud", native_gates=AQT_NATIVE,
+    topology=lambda: all_to_all(12),
+    purchase="Cloud access through Amazon Braket (no public price); AQT's purchasable rack system is MARMOT",
     source="https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies",
     sdk="qiskit-aqt-provider / Amazon Braket",
     # AWS, 2025-11-18: "average two-qubit gate fidelity of 97.7% across all qubit pairs"
     # (read 2026-11-29); 1q and readout fidelities not published there
     fidelity_2q=0.977, aliases=("aqt", "ibex"),
+))
+_add(Device(
+    key="aqt_marmot", vendor="Alpine Quantum Technologies (AQT)", model="MARMOT", qubits=20,
+    technology="trapped ion, two 19-inch racks, < 2 kW", form="system", native_gates=AQT_NATIVE,
+    topology=lambda: all_to_all(20), purchase="On-premises system, contact AQT sales (no public price)",
+    source="https://www.aqt.eu/marmot/", sdk="qiskit-aqt-provider",
+    # aqt.eu/marmot (read 2026-12-04): "20 fully connected qubits", natives RZ, R, RXX,
+    # 1q fidelity (99.96 +/- 0.01) % and 2q (98.47 +/- 0.3) % over all pairs of an 11-qubit
+    # register, T1 (1.165 +/- 0.011) s, "T2 time between 0.5-1.2 s" (low end kept, kind not
+    # stated), gate times "on the order of 10 to 100 us" (a range, so no single value is
+    # loaded), max. gate count per circuit 2000. SPAM and readout time are not published.
+    fidelity_1q=0.9996, fidelity_2q=0.9847, t1_us=1.165e6, t2_us=0.5e6, max_gates=2000,
+    notes="Fits two 19-inch rack cabinets, < 2 m2 footprint, < 2 kW from one wall plug.",
+    aliases=("marmot",),
 ))
 _add(Device(
     key="spinq_triangulum", vendor="SpinQ", model="Triangulum", qubits=3,

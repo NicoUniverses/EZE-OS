@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 import os
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from ..circuit import Circuit
 from ..qasm import to_qasm2, to_qasm3
@@ -210,21 +210,34 @@ class QuantinuumBackend(Backend):
         return Result(counts, shots, circuit.num_qubits, f"quantinuum:{device}")
 
 
+def gate_count(circuit: Circuit) -> int:
+    """Number of gate operations in ``circuit``, not counting measurements and barriers."""
+    return sum(1 for ins in circuit if ins.name not in ("measure", "barrier"))
+
+
 class AQTBackend(Backend):
-    """AQT IBEX Q1 via qiskit-aqt-provider (direct AQT cloud; Amazon Braket is the ``braket`` backend).
+    """AQT devices (IBEX Q1, MARMOT) via qiskit-aqt-provider (Amazon Braket is the ``braket`` backend).
 
     The AQT API accepts only R(theta, phi), RZ, RXX and a final measurement. The provider
     wraps R to theta in [0, pi], phi in [0, 2 pi] and RXX to theta in [0, pi/2]; the hardware
     implements RXX with theta in (0, pi/2]. Source: qiskit-aqt-provider user guide,
     https://qiskit-community.github.io/qiskit-aqt-provider/guide.html (read 2026-11-29).
+    When the device publishes a per-circuit gate limit (``Device.max_gates``, 2000 for MARMOT
+    per https://www.aqt.eu/marmot/), ``run`` rejects longer circuits before submitting them.
     """
 
     name = "aqt"
     NATIVE = ("r", "rz", "rxx")
 
     @classmethod
-    def check(cls, circuit: Circuit, tol: float = 1e-12) -> None:
-        """Raise ValueError unless every gate is AQT-native and inside the documented angle ranges."""
+    def check(cls, circuit: Circuit, tol: float = 1e-12, max_gates: Optional[int] = None) -> None:
+        """Raise ValueError unless every gate is AQT-native, inside the documented angle ranges
+        and, when ``max_gates`` is given, the circuit has at most that many gate operations
+        (measurements and barriers do not count)."""
+        if max_gates is not None:
+            count = gate_count(circuit)
+            if count > max_gates:
+                raise ValueError(f"circuit has {count} gates; this AQT device accepts at most {max_gates}")
         measured = set()
         for ins in circuit:
             if ins.name == "barrier":
@@ -235,7 +248,7 @@ class AQTBackend(Backend):
             if measured.intersection(ins.qubits):
                 raise ValueError("AQT circuits must end with the measurement; no gates after it")
             if ins.name not in cls.NATIVE:
-                raise ValueError(f"{ins.name} is not an AQT native gate; transpile for AQT IBEX Q1 first")
+                raise ValueError(f"{ins.name} is not an AQT native gate; transpile for an AQT device first")
             if ins.name == "r":
                 theta, phi = ins.params
                 if not (-tol <= theta <= math.pi + tol and -tol <= phi <= 2 * math.pi + tol):
@@ -246,7 +259,7 @@ class AQTBackend(Backend):
                     raise ValueError(f"RXX({theta}) outside (0, pi/2]")
 
     def run(self, circuit: Circuit, shots: int = 1024) -> Result:
-        self.check(circuit)
+        self.check(circuit, max_gates=self.device.max_gates)
         provider_mod = require("qiskit_aqt_provider", "qiskit-aqt-provider")
         qiskit = require("qiskit")
         name = self.options.get("backend_name")
@@ -320,6 +333,7 @@ DEFAULT_FOR_VENDOR = {
 
 DEFAULT_FOR_DEVICE = {
     "rigetti_cepheus_1_108q": "braket",   # cloud-only; Novera stays on OpenQASM export
+    "aqt_marmot": "aqt",                  # on-premises rack driven through qiskit-aqt-provider
 }
 
 

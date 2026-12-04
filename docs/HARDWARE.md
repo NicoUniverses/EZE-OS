@@ -26,7 +26,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | IBM (USA) | Quantum System Two, Heron processors | 156 per Heron | superconducting | On-Prem Plan: dedicated system serviced and maintained by IBM; quote (no public price) | <https://www.ibm.com/quantum>, <https://quantum.cloud.ibm.com/docs/guides/plans-overview> (read 2026-12-02) |
 | IonQ (USA) | Forte Enterprise | 36 | trapped ion | quote | <https://ionq.com/quantum-systems/forte-enterprise> |
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
-| AQT (Austria) | IBEX Q1 | 12 | trapped ion (Ca+), 19-inch rack, fully connected; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18) | quote | <https://www.aqt.eu/>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
+| AQT (Austria) | MARMOT | 20 | trapped ion, fully connected; natives RZ, R, RXX; 1q 99.96 %, 2q 98.47 % (all pairs, 11-qubit register); T1 1.165 s, T2 0.5–1.2 s; gates 10–100 µs; max. 2000 gates per circuit; two 19-inch racks, < 2 kW (AQT, read 2026-12-04) | quote (no public price) | <https://www.aqt.eu/marmot/> |
 | Rigetti | Novera full system | 9 | superconducting | two systems reported at about USD 5.7M | <https://www.rigetti.com/> |
 | Pasqal (France) | Orion | 140+ atoms | neutral atoms, analog | contract | <https://www.pasqal.com/> |
 
@@ -36,6 +36,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 |---|---|---|---|---|---|
 | Rigetti | Cepheus-1-108Q | 108 | superconducting, twelve 9-qubit chiplets (3×4), tunable couplers; median 2q fidelity 99.5 % over 108 qubits, 99.6 % on an 80-qubit and 99.7 % on a 50-qubit sublattice (Rigetti Q3 2026 results, 2026-11-10; 99.1 % at launch, ~60 ns); median 1q 99.9 % (Rigetti, 2026-04-07) | Amazon Braket, general availability 2026-04-07; no public price | <https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07>, <https://www.globenewswire.com/news-release/2026/11/10/3400214/0/en/rigetti-computing-reports-third-quarter-2026-financial-results.html>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/> |
 | IBM | Quantum Nighthawk (first QPU `ibm_miami`; Nighthawk r2 since 2026-08-31) | 120 | superconducting, square lattice, 218 couplers, most qubits with four neighbours; no Nighthawk fidelity published ("Heron-class") | IBM Quantum Platform (Premium and Flex plans); no public price | <https://www.ibm.com/quantum/blog/nighthawk-r2>, <https://www.ibm.com/quantum/blog/whats-new-q4-2025> (read 2026-12-02) |
+| AQT | IBEX Q1 | 12 | trapped ion (Ca+), fully connected; natives R, RZ, RXX; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18). AQT's purchasable rack is MARMOT | Amazon Braket; no public price | <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
 
 EZE OS models the Cepheus lattice as a 9×12 square grid (up to four neighbours per qubit, as AWS
 describes it); the live calibration can disable individual couplers.
@@ -82,6 +83,7 @@ time into the relaxation probability `1 - exp(-t/T1)` and the coherence factor `
 | Rigetti Novera | 32 µs (median) | 26 µs (median, kind not stated) | 1q 99.9 %, 2q 99.6 % (median) | [rigetti.com/novera](https://rigetti.com/novera) |
 | IonQ Forte Enterprise | 10–100 s (EZE OS keeps 10 s) | ~1 s | 1Q error 0.02 %, 2Q error 0.4 %, SPAM 0.5 % | [Forte Enterprise](https://ionq.com/quantum-systems/forte-enterprise) |
 | Quantinuum Helios | not published | "~seconds" (no figure, kept `None`) | | [Helios data sheet v1.2](https://docs.quantinuum.com/systems/data_sheets/Quantinuum%20Helios%20Product%20Data%20Sheet.pdf) |
+| AQT MARMOT | 1.165 s (± 0.011 s) | 0.5–1.2 s (EZE OS keeps 0.5 s, kind not stated) | 1q 99.96 %, 2q 98.47 %; gates 10–100 µs (no single value, kept `None`); readout time not published | [aqt.eu/marmot](https://www.aqt.eu/marmot/) (read 2026-12-04) |
 | IQM Spark, Radiance | not published | not published | | IQM product pages |
 
 ## Native gate sets used by the transpiler
@@ -92,7 +94,7 @@ time into the relaxation probability `1 - exp(-t/T1)` and the coherence factor `
 | IQM | `prx` | `cz` | RZ synthesized from PRX. Radiance: "arbitrary X and Y rotations" and CZ native ([IQM Radiance](https://iqm.tech/products/iqm-radiance/), read 2026-12-01) |
 | Quantinuum Helios | `u1q` (TKET `PhasedX`), `rz` (virtual) | `zzmax` (ZZ() = exp(-iπ/4 Z⊗Z), TKET `ZZMax`), `rzz` (TKET `ZZPhase`) | CX uses the fixed-angle ZZ(); TKET angles are in units of π. Rxxyyzz (TK2) only on request ([Quantinuum docs](https://docs.quantinuum.com/systems/user_guide/hardware_user_guide/system_operation.html), read 2026-11-28) |
 | IonQ Forte | `gpi`, `gpi2` | `zz` (ZZ, angle in turns) | RZ tracked as a virtual frame; ZZ commutes with it. MS is Aria-only ([IonQ docs](https://docs.ionq.com/guides/getting-started-with-native-gates), read 2026-11-27) |
-| AQT IBEX Q1 | `r` (R(θ, φ), θ ∈ [0, π], φ ∈ [0, 2π]), `rz` | `rxx` (θ ∈ (0, π/2]) | The AQT API accepts only R, RZ, RXX and a final measurement; `AQTBackend.check()` enforces the ranges ([qiskit-aqt-provider guide](https://qiskit-community.github.io/qiskit-aqt-provider/guide.html), read 2026-11-29) |
+| AQT IBEX Q1, MARMOT | `r` (R(θ, φ), θ ∈ [0, π], φ ∈ [0, 2π]), `rz` | `rxx` (θ ∈ (0, π/2]) | The AQT API accepts only R, RZ, RXX and a final measurement; `AQTBackend.check()` enforces the ranges and, for MARMOT, the published limit of 2000 gates per circuit ([qiskit-aqt-provider guide](https://qiskit-community.github.io/qiskit-aqt-provider/guide.html), read 2026-11-29) |
 | QuantWare, SpinQ | `rx`, `ry`, `rz` | `cz` | depends on the buyer's control stack |
 | Rigetti Cepheus-1-108Q | `rx` (only ±π/2 and ±π), `rz` (any angle) | `cz` | RY(θ) = RX(π/2)·RZ(−θ)·RX(−π/2); `rigetti_cepheus_check()` rejects uncalibrated RX. CZ replaces Ankaa's iSWAP ([qBraid guide](https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti), [AWS blog, 2026-06-01](https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/), read 2026-11-30). The AWS blog lists RX and RY; qBraid lists RX and RZ, which EZE OS follows |
 | Rigetti Novera | `rx`, `rz` | `cz`, `iswap` | native set not yet confirmed with a public source; RX is also emitted only at ±π/2 and ±π |
