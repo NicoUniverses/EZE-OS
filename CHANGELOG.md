@@ -2,6 +2,25 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.9] - 2026-12-05
+
+IBM Heron r2 now routes on its real heavy-hex coupling map instead of an approximation.
+
+### Added
+- `devices.heavy_hex_rows(rows, row_len, bridge_every=4)`: heavy-hex lattice in IBM's numbering (lines of
+  qubits joined by blocks of bridge qubits, alternating columns so the hexagons interlock).
+- `devices.heron_r2()`: 156 qubits, 176 couplers (8 lines of 16 + 7 blocks of 4 bridges). It equals, edge for
+  edge, `conf_fez.json` of qiskit-ibm-runtime 0.52.1 (the `ibm_marrakesh` and `ibm_kingston` fake backends ship
+  the same map); the test checks a SHA-256 of the edge list and, when qiskit-ibm-runtime is installed, compares
+  with `FakeFez` directly.
+- `tests/test_ibm_heron.py`: exact map, heavy-hex degrees, connectivity, exact unitary across a bridge
+  qubit (3–16–23) and corner-to-corner routing.
+
+### Changed
+- `ibm_system_two_heron` uses `heron_r2()` instead of `heavy_hex_like(156)` (kept for other sizes). IBM's
+  processor types guide (read 2026-12-05) describes Heron r2 as "156 qubits in a heavy-hexagonal lattice" and
+  Heron r3 only as manufacturing improvements, so no separate r3 entry yet.
+
 ## [0.3.8] - 2026-12-04
 
 AQT's purchasable rack system, MARMOT, joins the catalog; IBEX Q1 is now listed as a cloud device.

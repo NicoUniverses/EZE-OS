@@ -71,11 +71,55 @@ def all_to_all(n: int) -> List[Edge]:
 
 
 def heavy_hex_like(n: int) -> List[Edge]:
-    """Approximation of IBM heavy-hex connectivity: a line with periodic bridges."""
+    """Approximation of IBM heavy-hex connectivity: a line with periodic bridges.
+
+    Kept for arbitrary sizes; the Heron r2 entry uses :func:`heron_r2` instead.
+    """
     edges = line(n)
     for i in range(0, n - 12, 4):
         edges.append((i, i + 12))
     return edges
+
+
+def heavy_hex_rows(rows: int, row_len: int, bridge_every: int = 4) -> List[Edge]:
+    """Heavy-hex lattice in IBM's Heron r2 numbering.
+
+    ``rows`` lines of ``row_len`` qubits; between two consecutive lines sits a block of
+    bridge qubits, each coupled to the same column in the line above and below. Bridges
+    sit every ``bridge_every`` columns, ending at the last column after even lines and
+    starting at column 1 after odd lines, so the hexagons interlock. Qubits are numbered
+    line, bridges, line, bridges, ... which is how IBM numbers ``ibm_fez``.
+    """
+    if rows < 1 or row_len < 1 or bridge_every < 1:
+        raise ValueError("rows, row_len and bridge_every must be positive")
+    even_cols = list(range(row_len - 1, -1, -bridge_every))[::-1]
+    odd_cols = list(range(1, row_len, bridge_every))
+    if rows > 1 and (len(even_cols) != len(odd_cols) or not odd_cols):
+        raise ValueError("row_len and bridge_every give a different bridge count per block")
+    nb = len(even_cols) if rows > 1 else 0
+    block = row_len + nb
+    edges: List[Edge] = []
+    for r in range(rows):
+        start = r * block
+        edges.extend((start + c, start + c + 1) for c in range(row_len - 1))
+        if r + 1 == rows:
+            break
+        cols = even_cols if r % 2 == 0 else odd_cols
+        for k, c in enumerate(cols):
+            b = start + row_len + k
+            edges.append((start + c, b))
+            edges.append((b, start + block + c))
+    return edges
+
+
+def heron_r2() -> List[Edge]:
+    """Coupling map of an IBM Heron r2 QPU: 156 qubits, 176 couplers.
+
+    Eight lines of 16 qubits joined by seven blocks of 4 bridge qubits. It reproduces,
+    edge for edge, ``conf_fez.json`` of qiskit-ibm-runtime 0.52.1 (ibm_marrakesh and
+    ibm_kingston ship the same map there).
+    """
+    return heavy_hex_rows(8, 16)
 
 
 # --------------------------------------------------------------------------
@@ -296,7 +340,10 @@ _add(Device(
 _add(Device(
     key="ibm_system_two_heron", vendor="IBM", model="Quantum System Two (Heron r2)", qubits=156,
     technology="superconducting transmon", form="system", native_gates=IBM_NATIVE,
-    topology=lambda: heavy_hex_like(156),
+    # "156 qubits in a heavy-hexagonal lattice" (IBM processor types guide, read 2026-12-05);
+    # edges from the ibm_fez fake backend, see heron_r2(). Heron r3 (July 2025) is described there
+    # only as manufacturing improvements to coherence and gate fidelity, no new lattice.
+    topology=heron_r2,
     # IBM On-Prem Plan: "an entirely dedicated on-premises quantum system that is serviced and
     # maintained by IBM Quantum" (quantum.cloud.ibm.com/docs/guides/plans-overview, read 2026-12-02)
     purchase="On-Prem Plan: dedicated system serviced and maintained by IBM; contact IBM (no public price)",

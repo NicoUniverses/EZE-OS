@@ -26,7 +26,8 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3, Cepheus 0.3.4, IQM Radiance 0.3.5; IonQ Forte, Rigetti Novera and IQM Spark 0.3.7; AQT MARMOT 0.3.8; QuantWare, IBM Heron and SpinQ pending)
 - [x] IQM Radiance 150 in the catalog with typical spec fidelities and gate times (0.3.5)
 - [x] IBM Quantum Nighthawk (120 qubits, 218 couplers) as a cloud device; `grid_shapes()` derives its 10×12 lattice from the published counts; Heron marked as On-Prem Plan (0.3.6)
-- [ ] IBM Heron: real heavy-hex coupling map instead of `heavy_hex_like()`, and the r3 revision (needs a public coupling map)
+- [x] IBM Heron r2: real heavy-hex coupling map (`heron_r2()`, `heavy_hex_rows()`), edge for edge equal to `ibm_fez` in qiskit-ibm-runtime 0.52.1 (0.3.9)
+- [ ] IBM Heron r3: IBM publishes it only as manufacturing improvements (coherence, gate fidelity); add it when a public r3 coupling map or spec sheet differs from r2
 - [ ] IQM Halocene 150 (QEC line, 2q target 99.7 %, available end of 2026): waiting for a published topology
 
 ## Next
