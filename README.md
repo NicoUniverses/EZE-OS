@@ -93,8 +93,8 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | Manufacturer | Model | Qubits | Technology | How EZE OS reaches it |
 |---|---|---|---|---|
 | QuantWare | Soprano-D5, Contralto-D21, Tenor-D64 | 5 / 21 / 64 | superconducting | OpenQASM 3 for your control stack |
-| Rigetti | Novera QPU | 9 | superconducting; T1 32 µs, T2 26 µs | OpenQASM 3 export |
-| Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ | Amazon Braket |
+| Rigetti | Novera QPU | 9 | superconducting; natives RX (±π/2, ±π), RZ, CZ (no iSWAP); T1 32 µs, T2 26 µs | OpenQASM 3 export (checked with `rigetti_check`) |
+| Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ; T1 25 µs, T2 10 µs | Amazon Braket |
 | IQM | Spark, Radiance 20, Radiance 54, Radiance 150 | 5 / 20 / 54 / 150 | superconducting; natives PRX, CZ | iqm-client |
 | IBM | Quantum System Two (Heron), Nighthawk (cloud) | 156 / 120 | superconducting; Heron r2 on its real heavy-hex map (176 couplers), Nighthawk on a 10×12 square lattice | Qiskit Runtime |
 | IonQ | Forte Enterprise | 36 | trapped ion; 2q 99.6 % | native JSON API |

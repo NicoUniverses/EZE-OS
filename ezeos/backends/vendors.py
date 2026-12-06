@@ -89,8 +89,8 @@ class BraketBackend(Backend):
         arn = self.options.get("device_arn")
         if not arn:
             raise BackendUnavailable("pass device_arn='arn:aws:braket:...' for the target QPU")
-        if self.device.key == "rigetti_cepheus_1_108q":
-            rigetti_cepheus_check(circuit)
+        if self.device.key in RIGETTI_CZ_DEVICES:
+            rigetti_check(circuit, self.device.key)
         device = braket_aws.AwsDevice(arn)
         program = ir.Program(source=to_qasm3(circuit))
         task = device.run(program, shots=shots)
@@ -100,24 +100,36 @@ class BraketBackend(Backend):
 
 CEPHEUS_NATIVE = ("rx", "rz", "cz")
 CEPHEUS_RX_ANGLES = (math.pi / 2, -math.pi / 2, math.pi, -math.pi)
+# Rigetti processors on the CZ-based native set, with the short name used in error messages
+RIGETTI_CZ_DEVICES = {"rigetti_cepheus_1_108q": "Cepheus", "rigetti_novera": "Novera"}
 
 
-def rigetti_cepheus_check(circuit: Circuit, tol: float = 1e-9) -> None:
-    """Raise ValueError unless the circuit uses only Cepheus-1-108Q native instructions.
+def rigetti_check(circuit: Circuit, device_key: str = "rigetti_cepheus_1_108q", tol: float = 1e-9) -> None:
+    """Raise ValueError unless the circuit uses only the native instructions of a Rigetti CZ device.
 
-    Cepheus accepts RX only at +-pi/2 and +-pi ("any other angle has no calibration"), RZ at any
-    angle, CZ as its only two-qubit gate, I and MEASURE. Source: qBraid Rigetti provider guide,
-    https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti (read 2026-11-30).
+    Cepheus-1-108Q and Novera accept RX only at +-pi/2 and +-pi ("any other angle has no
+    calibration"), RZ at any angle, CZ as their only two-qubit gate (no iSWAP), I and MEASURE.
+    Sources: qBraid Rigetti provider guide (read 2026-11-30) for Cepheus; Quantum Machines
+    (2026-05-27) and Zurich Instruments (2026-03-16) blogs for the CZ couplers of Novera.
     """
+    try:
+        label = RIGETTI_CZ_DEVICES[device_key]
+    except KeyError:
+        raise ValueError(f"{device_key} is not a Rigetti CZ device; choose from {sorted(RIGETTI_CZ_DEVICES)}")
     for ins in circuit:
         if ins.name in ("measure", "barrier", "id"):
             continue
         if ins.name not in CEPHEUS_NATIVE:
-            raise ValueError(f"{ins.name} is not a Cepheus native gate; transpile for rigetti_cepheus_1_108q first")
+            raise ValueError(f"{ins.name} is not a {label} native gate; transpile for {device_key} first")
         if ins.name == "rx":
             theta = ins.params[0]
             if not any(abs(theta - a) < tol for a in CEPHEUS_RX_ANGLES):
-                raise ValueError(f"RX({theta}) has no Cepheus calibration; only +-pi/2 and +-pi")
+                raise ValueError(f"RX({theta}) has no {label} calibration; only +-pi/2 and +-pi")
+
+
+def rigetti_cepheus_check(circuit: Circuit, tol: float = 1e-9) -> None:
+    """``rigetti_check`` for Cepheus-1-108Q (kept for 0.3.4 callers)."""
+    rigetti_check(circuit, "rigetti_cepheus_1_108q", tol)
 
 
 class IQMBackend(Backend):
@@ -285,6 +297,8 @@ class OpenQASMExportBackend(Backend):
     name = "export"
 
     def run(self, circuit: Circuit, shots: int = 1024) -> Result:
+        if self.device.key in RIGETTI_CZ_DEVICES:   # refuse gates the Novera control stack cannot run
+            rigetti_check(circuit, self.device.key)
         path = self.options.get("path", f"{circuit.name}.{self.device.key}.qasm")
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(f"// EZE OS export for {self.device.vendor} {self.device.model}, shots={shots}\n")

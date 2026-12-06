@@ -2,6 +2,25 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.10] - 2026-12-06
+
+Rigetti Novera now transpiles to its real CZ-only native set, and Cepheus-1-108Q gets its published T1/T2.
+
+### Added
+- `backends.rigetti_check(circuit, device_key)`: one native-gate check for the Rigetti CZ devices (Cepheus-1-108Q
+  and Novera): RX only at ±π/2 and ±π, RZ at any angle, CZ, I and MEASURE. `rigetti_cepheus_check()` stays as
+  a wrapper.
+- `tests/test_rigetti_novera.py`: CZ-only native set, exact unitary of a transpiled circuit with a logical iSWAP,
+  device-specific errors, export refusal for untranspiled circuits, and Cepheus coherence.
+
+### Changed
+- Rigetti Novera: native set `rx`, `rz`, `cz` (iSWAP removed). Sources, read 2026-12-06: Quantum Machines blog,
+  2026-05-27 (couplers "designed for high-fidelity Controlled-Z (CZ) gates") and Zurich Instruments blog,
+  2026-03-16 (the chip "is optimized for CZ two-qubit gate operations"). Research by Grok, confirmed 2026-12-06.
+- The OpenQASM export backend runs `rigetti_check()` for Novera, and the Braket backend for both Rigetti devices.
+- Rigetti Cepheus-1-108Q: T1 25 µs, T2 10 µs (kind not stated), from Rigetti's April 2026 spec sheet (confirmed
+  by the EZE OS verifier on 2026-12-05) and the Open Quantum Rigetti provider page (read 2026-12-06).
+
 ## [0.3.9] - 2026-12-05
 
 IBM Heron r2 now routes on its real heavy-hex coupling map instead of an approximation.

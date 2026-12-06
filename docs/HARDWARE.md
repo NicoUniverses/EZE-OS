@@ -81,6 +81,7 @@ time into the relaxation probability `1 - exp(-t/T1)` and the coherence factor `
 | Device | T1 | T2 | Other published figures | Source (read 2026-12-03) |
 |---|---|---|---|---|
 | Rigetti Novera | 32 µs (median) | 26 µs (median, kind not stated) | 1q 99.9 %, 2q 99.6 % (median) | [rigetti.com/novera](https://rigetti.com/novera) |
+| Rigetti Cepheus-1-108Q | 25 µs | 10 µs (kind not stated) | 1q 99.9 %, 2q 99.5 % (median, Q3 2026); readout not published | Rigetti spec sheet (April 2026), [Open Quantum](https://www.openquantum.com/providers/rigetti) (read 2026-12-06) |
 | IonQ Forte Enterprise | 10–100 s (EZE OS keeps 10 s) | ~1 s | 1Q error 0.02 %, 2Q error 0.4 %, SPAM 0.5 % | [Forte Enterprise](https://ionq.com/quantum-systems/forte-enterprise) |
 | Quantinuum Helios | not published | "~seconds" (no figure, kept `None`) | | [Helios data sheet v1.2](https://docs.quantinuum.com/systems/data_sheets/Quantinuum%20Helios%20Product%20Data%20Sheet.pdf) |
 | AQT MARMOT | 1.165 s (± 0.011 s) | 0.5–1.2 s (EZE OS keeps 0.5 s, kind not stated) | 1q 99.96 %, 2q 98.47 %; gates 10–100 µs (no single value, kept `None`); readout time not published | [aqt.eu/marmot](https://www.aqt.eu/marmot/) (read 2026-12-04) |
@@ -97,7 +98,7 @@ time into the relaxation probability `1 - exp(-t/T1)` and the coherence factor `
 | AQT IBEX Q1, MARMOT | `r` (R(θ, φ), θ ∈ [0, π], φ ∈ [0, 2π]), `rz` | `rxx` (θ ∈ (0, π/2]) | The AQT API accepts only R, RZ, RXX and a final measurement; `AQTBackend.check()` enforces the ranges and, for MARMOT, the published limit of 2000 gates per circuit ([qiskit-aqt-provider guide](https://qiskit-community.github.io/qiskit-aqt-provider/guide.html), read 2026-11-29) |
 | QuantWare, SpinQ | `rx`, `ry`, `rz` | `cz` | depends on the buyer's control stack |
 | Rigetti Cepheus-1-108Q | `rx` (only ±π/2 and ±π), `rz` (any angle) | `cz` | RY(θ) = RX(π/2)·RZ(−θ)·RX(−π/2); `rigetti_cepheus_check()` rejects uncalibrated RX. CZ replaces Ankaa's iSWAP ([qBraid guide](https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti), [AWS blog, 2026-06-01](https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/), read 2026-11-30). The AWS blog lists RX and RY; qBraid lists RX and RZ, which EZE OS follows |
-| Rigetti Novera | `rx`, `rz` | `cz`, `iswap` | native set not yet confirmed with a public source; RX is also emitted only at ±π/2 and ±π |
+| Rigetti Novera | `rx` (only ±π/2 and ±π), `rz` (any angle) | `cz` | Same CZ-based set as Cepheus, no iSWAP: couplers "designed for high-fidelity Controlled-Z (CZ) gates" ([Quantum Machines, 2026-05-27](https://www.quantum-machines.co/blog/rigetti-novera-99-5-fidelity-opx1000/)), chip "optimized for CZ two-qubit gate operations" ([Zurich Instruments, 2026-03-16](https://www.zhinst.com/en/blogs/first-cooldown-two-qubit-gates-how-bring-new-novera-qpu-laboneqs-automation-framework/)), both read 2026-12-06. The OpenQASM export runs `rigetti_check()` first |
 
 Further reading used to compile this list:
 <https://postquantum.com/quantum-computing/merchant-qpu-market/>

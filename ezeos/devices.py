@@ -187,11 +187,14 @@ class Device:
 
 IBM_NATIVE = ("rz", "sx", "x", "cz")
 IQM_NATIVE = ("prx", "cz")
-RIGETTI_NATIVE = ("rx", "rz", "cz", "iswap")
 # Cepheus: RX calibrated only at +-pi/2 and +-pi, RZ at any angle, CZ (no iSWAP), I and MEASURE
 # https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti (read 2026-11-30); CZ replaces the
 # iSWAP of Ankaa-2/Ankaa-3 per the AWS Quantum Technologies Blog, 2026-06-01 (read 2026-11-30)
 RIGETTI_CEPHEUS_NATIVE = ("rx", "rz", "cz")
+# Novera uses the same CZ-based set, without iSWAP: its tunable couplers are "designed for
+# high-fidelity Controlled-Z (CZ) gates" (Quantum Machines blog, 2026-05-27) and the chip "is optimized
+# for CZ two-qubit gate operations" (Zurich Instruments blog, 2026-03-16); both read 2026-12-06.
+RIGETTI_NATIVE = RIGETTI_CEPHEUS_NATIVE
 IONQ_ARIA_NATIVE = ("gpi", "gpi2", "ms")   # MS: Aria-class systems only
 IONQ_FORTE_NATIVE = ("gpi", "gpi2", "zz")  # ZZ: Forte-class systems only
 # https://docs.ionq.com/guides/getting-started-with-native-gates (read 2026-11-27)
@@ -249,7 +252,10 @@ _add(Device(
     # Novera page (read 2026-12-03), "Median Time Duration (µs)": T1 Lifetime 32, T2 Lifetime 26
     # (T2 kind not stated); "Median Fidelity (per op.)": single-qubit 99.9 %, two-qubit 99.6 %.
     # Rigetti: "Customer performance may vary ... and is not guaranteed."
-    fidelity_1q=0.999, fidelity_2q=0.996, t1_us=32.0, t2_us=26.0, aliases=("novera",),
+    fidelity_1q=0.999, fidelity_2q=0.996, t1_us=32.0, t2_us=26.0,
+    notes="CZ-only like Cepheus (no iSWAP), RX only at +-pi/2 and +-pi; check circuits with "
+          "rigetti_check(circuit, 'rigetti_novera') before handing the export to the control stack.",
+    aliases=("novera",),
 ))
 
 # --- cloud-only processors ------------------------------------------------
@@ -267,7 +273,10 @@ _add(Device(
     # Rigetti Q3 2026 results, 2026-11-10: "Cepheus-1-108Q achieved 99.5% median two-qubit gate
     # fidelity", 99.6 % on an 80-qubit sublattice and 99.7 % on a 50-qubit sublattice
     # (read 2026-12-02); the 2026-04-07 launch figure was 99.1 %. Readout not published.
-    fidelity_1q=0.999, fidelity_2q=0.995,
+    # T1 25 µs / T2 10 µs (T2 kind not stated): Rigetti Cepheus-1-108Q spec sheet, April 2026
+    # (confirmed by the EZE OS verifier, 2026-12-05) and the Open Quantum Rigetti provider page,
+    # https://www.openquantum.com/providers/rigetti (read 2026-12-06).
+    fidelity_1q=0.999, fidelity_2q=0.995, t1_us=25.0, t2_us=10.0,
     notes="RX only at +-pi/2 and +-pi; check circuits with rigetti_cepheus_check(). "
           "2q median over the full 108 qubits (99.6 % on an 80-qubit and 99.7 % on a "
           "50-qubit sublattice, Rigetti Q3 2026).",

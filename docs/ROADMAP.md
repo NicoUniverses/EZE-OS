@@ -20,7 +20,7 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] IonQ Forte: `zz` instead of `ms` (0.3.1)
 - [x] Quantinuum Helios: `u1q` (PhasedX) + `rz`, `zzmax` (ZZMax) and `rzz` (ZZPhase) (0.3.2)
 - [x] Rigetti Cepheus-1-108Q: `rx` (only ±π/2, ±π), `rz`, `cz` (no `iswap`), 1q 0.999 / 2q 0.991 (0.3.4); 2q 0.995 median from the Q3 2026 results (0.3.6)
-- [ ] Rigetti Novera: confirm its current native set (iSWAP or CZ-only) with a public source
+- [x] Rigetti Novera: CZ-only native set (`rx` at ±π/2, ±π, `rz`, `cz`, no `iswap`), confirmed by the Quantum Machines and Zurich Instruments Novera bring-up posts; `rigetti_check()` guards its OpenQASM export (0.3.10)
 - [x] AQT IBEX Q1: `r` (R(θ, φ)), `rz`, `rxx` with the documented angle ranges and 2q fidelity 0.977 (0.3.3)
 - [x] AQT MARMOT (on-prem rack, 20 q, published fidelities, T1/T2 and 2000-gate limit) and IBEX Q1 marked as cloud (0.3.8)
 - [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3, Cepheus 0.3.4, IQM Radiance 0.3.5; IonQ Forte, Rigetti Novera and IQM Spark 0.3.7; AQT MARMOT 0.3.8; QuantWare, IBM Heron and SpinQ pending)
@@ -33,7 +33,7 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers
 - [ ] Doctrine DBAL middleware that logs QQL next to SQL
-- [ ] Density-matrix simulator with T1/T2 relaxation and crosstalk (step 1 done in 0.3.5: `ezeos.timing`, ASAP schedule with per-qubit idle time from published gate times; step 2 in 0.3.7: published T1/T2 for Novera and IonQ Forte, `Device.readout_ns`, `timing.idle_relaxation`; AQT MARMOT T1/T2 in 0.3.8; next: T1/T2 for the other chips as vendors publish them, and the density-matrix engine)
+- [ ] Density-matrix simulator with T1/T2 relaxation and crosstalk (step 1 done in 0.3.5: `ezeos.timing`, ASAP schedule with per-qubit idle time from published gate times; step 2 in 0.3.7: published T1/T2 for Novera and IonQ Forte, `Device.readout_ns`, `timing.idle_relaxation`; AQT MARMOT T1/T2 in 0.3.8; Cepheus-1-108Q T1/T2 in 0.3.10; next: T1/T2 for the other chips as vendors publish them, and the density-matrix engine)
 - [ ] SABRE-style lookahead routing and noise-aware initial layout
 - [ ] Two-qubit KAK decomposition and native iSWAP / ECR synthesis
 - [ ] OpenQASM 3 parser (classical control, mid-circuit measurement)
