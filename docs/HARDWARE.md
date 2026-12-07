@@ -36,6 +36,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 |---|---|---|---|---|---|
 | Rigetti | Cepheus-1-108Q | 108 | superconducting, twelve 9-qubit chiplets (3×4), tunable couplers; median 2q fidelity 99.5 % over 108 qubits, 99.6 % on an 80-qubit and 99.7 % on a 50-qubit sublattice (Rigetti Q3 2026 results, 2026-11-10; 99.1 % at launch, ~60 ns); median 1q 99.9 % (Rigetti, 2026-04-07) | Amazon Braket, general availability 2026-04-07; no public price | <https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07>, <https://www.globenewswire.com/news-release/2026/11/10/3400214/0/en/rigetti-computing-reports-third-quarter-2026-financial-results.html>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/> |
 | IBM | Quantum Nighthawk (first QPU `ibm_miami`; Nighthawk r2 since 2026-08-31) | 120 | superconducting, square lattice, 218 couplers, most qubits with four neighbours; no Nighthawk fidelity published ("Heron-class") | IBM Quantum Platform (Premium and Flex plans); no public price | <https://www.ibm.com/quantum/blog/nighthawk-r2>, <https://www.ibm.com/quantum/blog/whats-new-q4-2025> (read 2026-12-02) |
+| IBM | Heron r3 (`ibm_boston`; also `ibm_pittsburgh`, `ibm_aachen`) | 156 | superconducting, same 176-coupler heavy-hex map and natives as Heron r2; medians of the `ibm_boston` calibration of 2026-04-17: 1q (SX) 99.986 %, CZ 99.873 %, readout 99.487 %, T1 292 µs, T2 353 µs | IBM Quantum Platform; no public price | <https://quantum.cloud.ibm.com/docs/en/guides/processor-types>, `props_boston.json` in [qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/) (read 2026-12-07) |
 | AQT | IBEX Q1 | 12 | trapped ion (Ca+), fully connected; natives R, RZ, RXX; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18). AQT's purchasable rack is MARMOT | Amazon Braket; no public price | <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
 
 EZE OS models the Cepheus lattice as a 9×12 square grid (up to four neighbours per qubit, as AWS
@@ -46,6 +47,12 @@ returns the only full square lattice with those counts, 10×12, which is the mod
 Nighthawk pages do not list the native gates; EZE OS assumes the CZ-based IBM set (CZ, RZ, SX, X) from
 IBM's [native gates guide](https://quantum.cloud.ibm.com/docs/guides/native-gates). Check `backend.target`
 before a real run.
+
+`ezeos.calibration` reads IBM's BackendProperties format (`backend.properties().to_dict()` or the
+`props_<name>.json` files of the qiskit-ibm-runtime fake backends), takes the median of every figure and
+copies them onto a `Device` with `calibration.apply()`. The Heron figures in the catalog are those medians
+for one snapshot each ([qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/), read 2026-12-07); a real backend is calibrated daily, so load its own
+properties before a run.
 
 ## Desktop and educational machines
 
@@ -68,9 +75,9 @@ and hands the problem to D-Wave's Ocean SDK.
 `ezeos.timing.schedule()` builds an as-soon-as-possible schedule of a native circuit from published
 gate durations and reports the wall time, busy time and idle time per qubit. Only devices with
 published typical times have them: IQM Radiance 150 (PRX 40 ns, CZ 60 ns) and IQM Spark (1q 20 ns,
-CZ 60 ns; [IQM Spark](https://iqm.tech/products/iqm-spark/), read 2026-12-03). Measurements take the
-`readout_ns` passed in, else `Device.readout_ns`, else 0; no vendor in the catalog publishes a readout
-time yet.
+CZ 60 ns; [IQM Spark](https://iqm.tech/products/iqm-spark/), read 2026-12-03) and IBM Heron r2 / r3
+(SX 32 ns, CZ 68 ns, readout 2280 / 2200 ns; medians of IBM calibration snapshots, see above). Measurements
+take the `readout_ns` passed in, else `Device.readout_ns`, else 0.
 
 ## Coherence (T1 / T2)
 
@@ -85,13 +92,15 @@ time into the relaxation probability `1 - exp(-t/T1)` and the coherence factor `
 | IonQ Forte Enterprise | 10–100 s (EZE OS keeps 10 s) | ~1 s | 1Q error 0.02 %, 2Q error 0.4 %, SPAM 0.5 % | [Forte Enterprise](https://ionq.com/quantum-systems/forte-enterprise) |
 | Quantinuum Helios | not published | "~seconds" (no figure, kept `None`) | | [Helios data sheet v1.2](https://docs.quantinuum.com/systems/data_sheets/Quantinuum%20Helios%20Product%20Data%20Sheet.pdf) |
 | AQT MARMOT | 1.165 s (± 0.011 s) | 0.5–1.2 s (EZE OS keeps 0.5 s, kind not stated) | 1q 99.96 %, 2q 98.47 %; gates 10–100 µs (no single value, kept `None`); readout time not published | [aqt.eu/marmot](https://www.aqt.eu/marmot/) (read 2026-12-04) |
+| IBM Heron r2 (`ibm_kingston`, 2026-04-15) | 283 µs (median) | 144 µs (median) | SX error 2.36e-4, CZ 1.83e-3, readout 9.52e-3; readout 2280 ns | `props_kingston.json`, [qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/) (read 2026-12-07) |
+| IBM Heron r3 (`ibm_boston`, 2026-04-17) | 292 µs (median) | 353 µs (median) | SX error 1.45e-4, CZ 1.28e-3, readout 5.13e-3; readout 2200 ns | `props_boston.json`, [qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/) (read 2026-12-07) |
 | IQM Spark, Radiance | not published | not published | | IQM product pages |
 
 ## Native gate sets used by the transpiler
 
 | Device family | Single-qubit | Two-qubit | Notes |
 |---|---|---|---|
-| IBM Heron, Nighthawk | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change). Nighthawk assumed CZ-based like Heron |
+| IBM Heron r2 / r3, Nighthawk | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change). Nighthawk assumed CZ-based like Heron |
 | IQM | `prx` | `cz` | RZ synthesized from PRX. Radiance: "arbitrary X and Y rotations" and CZ native ([IQM Radiance](https://iqm.tech/products/iqm-radiance/), read 2026-12-01) |
 | Quantinuum Helios | `u1q` (TKET `PhasedX`), `rz` (virtual) | `zzmax` (ZZ() = exp(-iπ/4 Z⊗Z), TKET `ZZMax`), `rzz` (TKET `ZZPhase`) | CX uses the fixed-angle ZZ(); TKET angles are in units of π. Rxxyyzz (TK2) only on request ([Quantinuum docs](https://docs.quantinuum.com/systems/user_guide/hardware_user_guide/system_operation.html), read 2026-11-28) |
 | IonQ Forte | `gpi`, `gpi2` | `zz` (ZZ, angle in turns) | RZ tracked as a virtual frame; ZZ commutes with it. MS is Aria-only ([IonQ docs](https://docs.ionq.com/guides/getting-started-with-native-gates), read 2026-11-27) |

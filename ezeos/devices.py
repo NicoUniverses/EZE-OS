@@ -356,8 +356,34 @@ _add(Device(
     # IBM On-Prem Plan: "an entirely dedicated on-premises quantum system that is serviced and
     # maintained by IBM Quantum" (quantum.cloud.ibm.com/docs/guides/plans-overview, read 2026-12-02)
     purchase="On-Prem Plan: dedicated system serviced and maintained by IBM; contact IBM (no public price)",
-    source="https://www.ibm.com/quantum", sdk="Qiskit + qiskit-ibm-runtime", fidelity_2q=0.997,
+    source="https://www.ibm.com/quantum", sdk="Qiskit + qiskit-ibm-runtime",
+    # Medians of IBM's ibm_kingston (Heron r2) calibration of 2026-04-15, props_kingston.json in
+    # qiskit-ibm-runtime 0.52.1 (read 2026-12-07 with ezeos.calibration): SX error 2.36e-4, CZ error
+    # 1.83e-3, readout error 9.52e-3, T1 283 µs, T2 144 µs, SX 32 ns, CZ 68 ns, readout 2280 ns.
+    fidelity_1q=0.99976, fidelity_2q=0.99817, fidelity_readout=0.99048,
+    t1_us=283.0, t2_us=144.0, gate_time_1q_ns=32.0, gate_time_2q_ns=68.0, readout_ns=2280.0,
+    notes="fidelities, coherence and durations are medians of one ibm_kingston calibration "
+          "(2026-04-15); a dedicated system is calibrated on its own",
     aliases=("ibm", "heron"),
+))
+# IBM Heron r3: ibm_boston, ibm_pittsburgh and ibm_aachen are processor_type Heron revision 3 in the
+# qiskit-ibm-runtime 0.52.1 fake backends, with the same 176-coupler map and basis gates as ibm_fez
+# (research by Grok, grok-research PR #66; re-read by EZE OS 2026-12-07). IBM's processor types guide
+# describes r3 only as better coherence and gate fidelity, which the calibration data shows.
+_add(Device(
+    key="ibm_heron_r3", vendor="IBM", model="Heron r3 (ibm_boston)", qubits=156,
+    technology="superconducting transmon", form="cloud", native_gates=IBM_NATIVE, topology=heron_r2,
+    purchase="Cloud access through IBM Quantum Platform; no public price",
+    source="https://quantum.cloud.ibm.com/docs/en/guides/processor-types",
+    sdk="Qiskit + qiskit-ibm-runtime",
+    # Medians of the ibm_boston calibration of 2026-04-17 (props_boston.json, qiskit-ibm-runtime
+    # 0.52.1, read 2026-12-07): SX error 1.45e-4, CZ error 1.28e-3, readout error 5.13e-3,
+    # T1 292 µs, T2 353 µs, SX 32 ns, CZ 68 ns, readout 2200 ns.
+    fidelity_1q=0.99986, fidelity_2q=0.99873, fidelity_readout=0.99487,
+    t1_us=292.0, t2_us=353.0, gate_time_1q_ns=32.0, gate_time_2q_ns=68.0, readout_ns=2200.0,
+    notes="same coupling map as Heron r2; figures are medians of one ibm_boston calibration "
+          "(2026-04-17), live values come from backend.properties()",
+    aliases=("heron_r3", "ibm_boston"),
 ))
 _add(Device(
     key="ionq_forte_enterprise", vendor="IonQ", model="Forte Enterprise", qubits=36,

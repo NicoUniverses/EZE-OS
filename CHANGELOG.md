@@ -2,6 +2,28 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.11] - 2026-12-07
+
+IBM Heron r3 joins the catalog, and both Heron revisions carry IBM's own calibration medians.
+
+### Added
+- `ezeos.calibration`: reads IBM's BackendProperties dictionary (`backend.properties().to_dict()`, or the
+  `props_<name>.json` files of the qiskit-ibm-runtime fake backends) without Qiskit, converts units to µs/ns,
+  gives per-figure medians (`Calibration.medians()`, `None` where data is missing) and copies them onto a
+  `Device` (`calibration.apply()`); `calibration.load(path)` reads a saved file.
+- IBM Heron r3 (`ibm_heron_r3`, aliases `heron_r3`, `ibm_boston`) as a cloud device: same 176-coupler map and
+  natives as Heron r2 (ibm_boston, ibm_pittsburgh and ibm_aachen report Heron revision 3 in qiskit-ibm-runtime
+  0.52.1; research by Grok, grok-research PR #66). Medians of the ibm_boston calibration of 2026-04-17:
+  SX error 1.45e-4, CZ error 1.28e-3, readout error 5.13e-3, T1 292 µs, T2 353 µs, SX 32 ns, CZ 68 ns,
+  readout 2200 ns.
+- `tests/test_calibration.py`: parsing and unit conversion, medians with gaps, `apply`, file loading, Heron r3
+  map and natives, and a check of the catalog figures against the qiskit-ibm-runtime snapshot when installed.
+
+### Changed
+- IBM Quantum System Two (Heron r2): the unsourced 2q fidelity 0.997 is replaced by the medians of the
+  ibm_kingston calibration of 2026-04-15 (props_kingston.json, qiskit-ibm-runtime 0.52.1, read 2026-12-07):
+  1q 0.99976, 2q 0.99817, readout 0.99048, T1 283 µs, T2 144 µs, SX 32 ns, CZ 68 ns, readout 2280 ns.
+
 ## [0.3.10] - 2026-12-06
 
 Rigetti Novera now transpiles to its real CZ-only native set, and Cepheus-1-108Q gets its published T1/T2.

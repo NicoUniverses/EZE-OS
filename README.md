@@ -30,6 +30,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Simulator | `ezeos.simulator` | Pure-Python state-vector simulator (up to 22 qubits), noise from device fidelities |
 | Stabilizer | `ezeos.stabilizer` | Clifford tableau simulator (Aaronson-Gottesman) for thousands of qubits, with Pauli and readout noise |
 | Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, price, source |
+| Calibration | `ezeos.calibration` | Reads IBM BackendProperties snapshots (no Qiskit needed), medians per figure, applies them to a device |
 | Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
 | Backends | `ezeos.backends` | Adapters for IBM, Amazon Braket, IQM, IonQ, Quantinuum, and OpenQASM 3 export |
@@ -96,7 +97,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | Rigetti | Novera QPU | 9 | superconducting; natives RX (±π/2, ±π), RZ, CZ (no iSWAP); T1 32 µs, T2 26 µs | OpenQASM 3 export (checked with `rigetti_check`) |
 | Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ; T1 25 µs, T2 10 µs | Amazon Braket |
 | IQM | Spark, Radiance 20, Radiance 54, Radiance 150 | 5 / 20 / 54 / 150 | superconducting; natives PRX, CZ | iqm-client |
-| IBM | Quantum System Two (Heron), Nighthawk (cloud) | 156 / 120 | superconducting; Heron r2 on its real heavy-hex map (176 couplers), Nighthawk on a 10×12 square lattice | Qiskit Runtime |
+| IBM | Quantum System Two (Heron r2), Heron r3 (cloud), Nighthawk (cloud) | 156 / 156 / 120 | superconducting; Heron r2 and r3 on the real heavy-hex map (176 couplers) with IBM calibration medians (`ezeos.calibration`), Nighthawk on a 10×12 square lattice | Qiskit Runtime |
 | IonQ | Forte Enterprise | 36 | trapped ion; 2q 99.6 % | native JSON API |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
 | AQT | MARMOT (on-prem), IBEX Q1 (cloud) | 20 / 12 | trapped ion; natives R, RZ, RXX; MARMOT T1 1.165 s | qiskit-aqt-provider (`aqt`) / Amazon Braket |

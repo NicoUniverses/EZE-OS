@@ -23,17 +23,17 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] Rigetti Novera: CZ-only native set (`rx` at ±π/2, ±π, `rz`, `cz`, no `iswap`), confirmed by the Quantum Machines and Zurich Instruments Novera bring-up posts; `rigetti_check()` guards its OpenQASM export (0.3.10)
 - [x] AQT IBEX Q1: `r` (R(θ, φ)), `rz`, `rxx` with the documented angle ranges and 2q fidelity 0.977 (0.3.3)
 - [x] AQT MARMOT (on-prem rack, 20 q, published fidelities, T1/T2 and 2000-gate limit) and IBEX Q1 marked as cloud (0.3.8)
-- [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3, Cepheus 0.3.4, IQM Radiance 0.3.5; IonQ Forte, Rigetti Novera and IQM Spark 0.3.7; AQT MARMOT 0.3.8; QuantWare, IBM Heron and SpinQ pending)
+- [ ] Fidelities in the catalog from public vendor data only (Helios 0.3.2, AQT 2q 0.3.3, Cepheus 0.3.4, IQM Radiance 0.3.5; IonQ Forte, Rigetti Novera and IQM Spark 0.3.7; AQT MARMOT 0.3.8; IBM Heron r2/r3 from IBM calibration snapshots 0.3.11; QuantWare and SpinQ pending)
 - [x] IQM Radiance 150 in the catalog with typical spec fidelities and gate times (0.3.5)
 - [x] IBM Quantum Nighthawk (120 qubits, 218 couplers) as a cloud device; `grid_shapes()` derives its 10×12 lattice from the published counts; Heron marked as On-Prem Plan (0.3.6)
 - [x] IBM Heron r2: real heavy-hex coupling map (`heron_r2()`, `heavy_hex_rows()`), edge for edge equal to `ibm_fez` in qiskit-ibm-runtime 0.52.1 (0.3.9)
-- [ ] IBM Heron r3: IBM publishes it only as manufacturing improvements (coherence, gate fidelity); add it when a public r3 coupling map or spec sheet differs from r2
+- [x] IBM Heron r3 (`ibm_heron_r3`, cloud): same coupling map and natives as r2 per the qiskit-ibm-runtime 0.52.1 fake backends; the difference is calibration, loaded with the new `ezeos.calibration` reader (0.3.11)
 - [ ] IQM Halocene 150 (QEC line, 2q target 99.7 %, available end of 2026): waiting for a published topology
 
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers
 - [ ] Doctrine DBAL middleware that logs QQL next to SQL
-- [ ] Density-matrix simulator with T1/T2 relaxation and crosstalk (step 1 done in 0.3.5: `ezeos.timing`, ASAP schedule with per-qubit idle time from published gate times; step 2 in 0.3.7: published T1/T2 for Novera and IonQ Forte, `Device.readout_ns`, `timing.idle_relaxation`; AQT MARMOT T1/T2 in 0.3.8; Cepheus-1-108Q T1/T2 in 0.3.10; next: T1/T2 for the other chips as vendors publish them, and the density-matrix engine)
+- [ ] Density-matrix simulator with T1/T2 relaxation and crosstalk (step 1 done in 0.3.5: `ezeos.timing`, ASAP schedule with per-qubit idle time from published gate times; step 2 in 0.3.7: published T1/T2 for Novera and IonQ Forte, `Device.readout_ns`, `timing.idle_relaxation`; AQT MARMOT T1/T2 in 0.3.8; Cepheus-1-108Q T1/T2 in 0.3.10; Heron r2/r3 T1/T2 and readout time from IBM calibration snapshots in 0.3.11; next: T1/T2 for the other chips as vendors publish them, and the density-matrix engine)
 - [ ] SABRE-style lookahead routing and noise-aware initial layout
 - [ ] Two-qubit KAK decomposition and native iSWAP / ECR synthesis
 - [ ] OpenQASM 3 parser (classical control, mid-circuit measurement)
