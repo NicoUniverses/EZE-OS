@@ -23,6 +23,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 |---|---|---|---|---|---|
 | IQM (Finland) | IQM Spark | 5 | superconducting | reported under EUR 1M | <https://iqm.tech/products/iqm-spark/> |
 | IQM | Radiance 20 / 54 / 150 | 20 / 54 / 150 | superconducting, square lattice (54, 150); median CZ 99.51 % (20), 99.5 % (54); typical spec PRX ≥ 99.9 %, CZ ≥ 99.3 %, readout ≥ 97.0 %, PRX ≤ 40 ns, CZ ≤ 60 ns; delivery from 6 months (IQM, read 2026-12-01) | quote (no public price) | <https://iqm.tech/products/iqm-radiance/> |
+| IQM | Halocene 150 (error-correction line) | 150 | superconducting, square lattice with tunable couplers, natives PRX and CZ, layout for surface-code QEC, up to 5 logical qubits; IQM targets 99.7 % physical 2q fidelity (a target, not a measurement, so the catalog stores none); commercially available by the end of 2026 (IQM, 2025-11-13; product page read 2026-12-08) | on-prem, quote (no public price) | <https://iqm.tech/products/iqm-halocene/>, <https://iqm.tech/?p=14348> |
 | IBM (USA) | Quantum System Two, Heron processors | 156 per Heron | superconducting, heavy-hex lattice (Heron r2: 176 couplers, map from the `ibm_fez` fake backend of qiskit-ibm-runtime 0.52.1) | On-Prem Plan: dedicated system serviced and maintained by IBM; quote (no public price) | <https://www.ibm.com/quantum>, <https://quantum.cloud.ibm.com/docs/guides/plans-overview> (read 2026-12-02), <https://quantum.cloud.ibm.com/docs/en/guides/processor-types> (read 2026-12-05) |
 | IonQ (USA) | Forte Enterprise | 36 | trapped ion | quote | <https://ionq.com/quantum-systems/forte-enterprise> |
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
@@ -60,6 +61,12 @@ properties before a run.
 |---|---|---|---|---|---|
 | SpinQ (China) | Gemini Mini | 2 | NMR, room temperature | about USD 8,700 | <https://www.spinquanta.com/> |
 | SpinQ | Triangulum | 3 | NMR, room temperature | about USD 58,000 | <https://www.spinquanta.com/> |
+
+SpinQ publishes no gate or readout fidelity for these machines (the Triangulum II page lists only
+algorithm fidelities: Grover 0.83, Deutsch 0.88), so since 0.3.12 their fidelity fields are `None`.
+Wherever a vendor publishes no fidelity, noise models and the kernel scheduler use the EZE OS
+planning values in `devices.PLANNING_FIDELITY` (1q 0.999, 2q 0.99, readout 0.98) through
+`Device.planning_fidelities()`; `Device.unpublished_fidelities()` lists the missing figures.
 
 ## Quantum annealers
 

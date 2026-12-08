@@ -175,7 +175,10 @@ class NoiseModel:
 
     @classmethod
     def from_device(cls, device) -> "NoiseModel":
-        return cls(p1=1 - device.fidelity_1q, p2=1 - device.fidelity_2q, readout=1 - device.fidelity_readout)
+        """Depolarizing model from the device's published fidelities (planning values where
+        the vendor publishes none, see ``Device.planning_fidelities``)."""
+        f1, f2, fr = device.planning_fidelities()
+        return cls(p1=1 - f1, p2=1 - f2, readout=1 - fr)
 
     @property
     def is_ideal(self) -> bool:

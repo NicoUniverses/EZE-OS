@@ -233,7 +233,9 @@ class AQTBackend(Backend):
     The AQT API accepts only R(theta, phi), RZ, RXX and a final measurement. The provider
     wraps R to theta in [0, pi], phi in [0, 2 pi] and RXX to theta in [0, pi/2]; the hardware
     implements RXX with theta in (0, pi/2]. Source: qiskit-aqt-provider user guide,
-    https://qiskit-community.github.io/qiskit-aqt-provider/guide.html (read 2026-11-29).
+    https://qiskit-community.github.io/qiskit-aqt-provider/guide.html (read 2026-11-29 and
+    2026-12-08). The provider's ``WrapRxxAngles`` pass documents [0, pi/2] because it leaves
+    RXX(0) untouched; the hardware range in the guide excludes 0, so ``check`` rejects it.
     When the device publishes a per-circuit gate limit (``Device.max_gates``, 2000 for MARMOT
     per https://www.aqt.eu/marmot/), ``run`` rejects longer circuits before submitting them.
     """

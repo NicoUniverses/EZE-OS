@@ -13,6 +13,14 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 Edge = Tuple[int, int]
 
+# Assumed fidelities for planning when a vendor publishes no figure. They are EZE OS
+# assumptions, not vendor data, and are never stored in a catalog entry.
+PLANNING_FIDELITY: Dict[str, float] = {
+    "fidelity_1q": 0.999,
+    "fidelity_2q": 0.99,
+    "fidelity_readout": 0.98,
+}
+
 
 # --------------------------------------------------------------------------
 # topology helpers
@@ -139,9 +147,11 @@ class Device:
     purchase: str             # how to buy / public price
     source: str               # public reference URL
     sdk: str                  # recommended software path
-    fidelity_1q: float = 0.999
-    fidelity_2q: float = 0.99
-    fidelity_readout: float = 0.98
+    # published median/typical fidelities; None when the vendor publishes no figure. Noise models
+    # and the scheduler fall back to PLANNING_FIDELITY through planning_fidelities().
+    fidelity_1q: Optional[float] = None
+    fidelity_2q: Optional[float] = None
+    fidelity_readout: Optional[float] = None
     gate_model: bool = True
     notes: str = ""
     # published typical gate durations in nanoseconds; None when the vendor does not publish them
@@ -159,6 +169,19 @@ class Device:
 
     def coupling_map(self) -> List[Edge]:
         return self.topology()
+
+    def unpublished_fidelities(self) -> List[str]:
+        """Names of the fidelity fields the vendor does not publish (left as ``None``)."""
+        return [name for name in PLANNING_FIDELITY if getattr(self, name) is None]
+
+    def planning_fidelities(self) -> Tuple[float, float, float]:
+        """``(1q, 2q, readout)`` for noise models and scheduling: the published figure when
+        there is one, otherwise the EZE OS planning value from :data:`PLANNING_FIDELITY`."""
+        values = []
+        for name, default in PLANNING_FIDELITY.items():
+            value = getattr(self, name)
+            values.append(default if value is None else value)
+        return values[0], values[1], values[2]
 
     def has_coherence(self) -> bool:
         """True when the vendor publishes both T1 and T2 for this device."""
@@ -288,7 +311,7 @@ _add(Device(
 # grid_shapes(120, 218) == [(10, 12)], so the published counts fix a full 10x12 lattice.
 # IBM does not list Nighthawk's natives on those pages; EZE OS assumes the CZ-based IBM set
 # (CZ, RZ, SX, X) of quantum.cloud.ibm.com/docs/guides/native-gates. Fidelities: no public figure
-# ("Heron-class"), so the catalog keeps the EZE OS defaults.
+# ("Heron-class"), so the fidelity fields stay None (noise models use PLANNING_FIDELITY).
 _add(Device(
     key="ibm_nighthawk", vendor="IBM", model="Quantum Nighthawk", qubits=120,
     technology="superconducting transmon, square lattice, 218 tunable couplers", form="cloud",
@@ -296,8 +319,8 @@ _add(Device(
     purchase="Cloud access through IBM Quantum Platform (Premium and Flex plans); no public price",
     source="https://www.ibm.com/quantum/blog/nighthawk-r2",
     sdk="Qiskit + qiskit-ibm-runtime",
-    notes="native set assumed CZ-based like Heron, confirm with backend.target; fidelities are "
-          "EZE OS defaults (IBM publishes no Nighthawk figure)",
+    notes="native set assumed CZ-based like Heron, confirm with backend.target; no fidelity "
+          "is stored because IBM publishes no Nighthawk figure",
     aliases=("nighthawk", "ibm_miami"),
 ))
 
@@ -345,6 +368,23 @@ _add(Device(
     notes="full square lattice; fidelities and gate times are IQM's typical spec values, "
           "the 10x15 shape of the lattice is an EZE OS assumption",
     aliases=("radiance_150",),
+))
+# IQM Halocene product page, https://iqm.tech/products/iqm-halocene/ (modified 2026-11-17, read
+# 2026-12-08): "150 qubits with tunable couplers between the qubits", "Square lattice with the highest
+# connectivity available at this scale", arbitrary X and Y rotations (PRX) and CZ native, layout for
+# surface-code error correction, "Up to 5 high-quality logical qubits", secure on-premises deployment.
+# Launch release, 2025-11-13 (https://iqm.tech/?p=14348): "commercially available by the end of 2026",
+# "targeting 99.7% physical two-qubit gate fidelity". A target is not a measured figure, so the
+# fidelity fields stay None; gate times, T1/T2, coupler count and price are not published.
+_add(Device(
+    key="iqm_halocene_150", vendor="IQM Quantum Computers", model="IQM Halocene 150", qubits=150,
+    technology="superconducting transmon, square lattice, tunable couplers (QEC line)", form="system",
+    native_gates=IQM_NATIVE, topology=lambda: grid(10, 15),
+    purchase="On-prem system, sales quote (no public price); commercially available by the end of 2026",
+    source="https://iqm.tech/products/iqm-halocene/", sdk="iqm-client / Qiskit-on-IQM",
+    notes="IQM targets 99.7 % physical 2q fidelity (not a measured figure, so none is stored); "
+          "the 10x15 shape of the lattice is an EZE OS assumption, IQM publishes no coupler count",
+    aliases=("halocene",),
 ))
 _add(Device(
     key="ibm_system_two_heron", vendor="IBM", model="Quantum System Two (Heron r2)", qubits=156,
@@ -430,12 +470,15 @@ _add(Device(
     notes="Fits two 19-inch rack cabinets, < 2 m2 footprint, < 2 kW from one wall plug.",
     aliases=("marmot",),
 ))
+# SpinQ publishes no gate or readout fidelity for its NMR desktops: the Triangulum II page lists only
+# algorithm fidelities (Grover 0.83, Deutsch 0.88), so the 0.99 / 0.95 figures EZE OS carried until
+# 0.3.12 had no official source and were removed (radar 2026-12-02 E7, confirmed by the Verificador
+# on 2026-12-03 in grok-research PR #52).
 _add(Device(
     key="spinq_triangulum", vendor="SpinQ", model="Triangulum", qubits=3,
     technology="NMR (room temperature, desktop)", form="system", native_gates=NMR_NATIVE,
     topology=lambda: all_to_all(3), purchase="Desktop, launched at about USD 58,000",
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
-    fidelity_1q=0.99, fidelity_2q=0.95, fidelity_readout=0.95,
     notes="Educational device; no entanglement advantage.", aliases=("triangulum",),
 ))
 _add(Device(
@@ -443,7 +486,6 @@ _add(Device(
     technology="NMR (room temperature, portable)", form="system", native_gates=NMR_NATIVE,
     topology=lambda: all_to_all(2), purchase="Portable, launched at about USD 8,700",
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
-    fidelity_1q=0.99, fidelity_2q=0.95, fidelity_readout=0.95,
     notes="Cheapest quantum computer on the market; educational.", aliases=("gemini_mini",),
 ))
 _add(Device(

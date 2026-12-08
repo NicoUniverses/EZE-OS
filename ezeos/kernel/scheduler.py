@@ -80,11 +80,12 @@ class ResourceManager:
 
 
 def expected_fidelity(circuit: Circuit, device: Device) -> float:
-    """Crude success estimate: product of gate and readout fidelities."""
+    """Crude success estimate: product of gate and readout fidelities (published figures,
+    planning values where the vendor publishes none)."""
     n1 = sum(1 for i in circuit if i.is_gate and len(i.qubits) == 1)
     n2 = sum(1 for i in circuit if i.is_gate and len(i.qubits) >= 2)
-    return (device.fidelity_1q ** n1) * (device.fidelity_2q ** (3 * n2 if device.qubits > 40 else n2)) * \
-        (device.fidelity_readout ** circuit.num_qubits)
+    f1, f2, fr = device.planning_fidelities()
+    return (f1 ** n1) * (f2 ** (3 * n2 if device.qubits > 40 else n2)) * (fr ** circuit.num_qubits)
 
 
 class Kernel:

@@ -2,6 +2,30 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.12] - 2026-12-08
+
+The catalog stops storing fidelities nobody published, and IQM Halocene 150 joins it.
+
+### Added
+- IQM Halocene 150 (`iqm_halocene_150`, alias `halocene`), IQM's on-prem error-correction line: 150 qubits on a
+  square lattice with tunable couplers, natives PRX and CZ, commercially available by the end of 2026 (IQM product
+  page, modified 2026-11-17, read 2026-12-08; launch release 2025-11-13). IQM's 99.7 % two-qubit figure is a
+  target, so no fidelity is stored; the 10×15 lattice shape is an EZE OS assumption. Research by Grok
+  (grok-research PR #53), rechecked by Claude on iqm.tech.
+- `devices.PLANNING_FIDELITY`, `Device.planning_fidelities()` and `Device.unpublished_fidelities()`.
+- `tests/test_published_fidelities.py`: planning fallback, noise model and scheduler with unpublished values,
+  Halocene entry, lattice and exact-unitary transpilation to PRX + CZ.
+
+### Changed
+- `Device.fidelity_1q`, `fidelity_2q` and `fidelity_readout` default to `None` (not published) instead of
+  silently assumed values. `NoiseModel.from_device` and `kernel.expected_fidelity` use the planning values
+  (1q 0.999, 2q 0.99, readout 0.98) only where a figure is missing, so their results do not change.
+- SpinQ Triangulum and Gemini Mini: the unsourced fidelities 0.99 / 0.95 / 0.95 are removed. SpinQ publishes only
+  algorithm fidelities (radar 2026-12-02 E7, confirmed by the Verificador on 2026-12-03, grok-research PR #52).
+- IBM Nighthawk no longer stores the defaults as if they were IBM figures.
+- `AQTBackend` docstring: RXX keeps the hardware range (0, π/2] of the qiskit-aqt-provider guide (reread
+  2026-12-08); the provider's `WrapRxxAngles` pass says [0, π/2] only because it leaves RXX(0) alone.
+
 ## [0.3.11] - 2026-12-07
 
 IBM Heron r3 joins the catalog, and both Heron revisions carry IBM's own calibration medians.
