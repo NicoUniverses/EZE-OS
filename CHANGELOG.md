@@ -2,6 +2,29 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-09
+
+QuantWare's chips carry the figures QuantWare published and nothing else, which closes the 0.3.x item
+"fidelities from public vendor data only"; a new report shows which figures each chip still lacks.
+
+### Added
+- `devices.PUBLISHED_FIELDS`, `Device.missing_data()`, `Device.data_coverage()`, `devices.data_gaps()`,
+  `devices.missing_by_field()` and `devices.gaps_table()`: which sourced figures (fidelities, gate times,
+  T1, T2, readout time) each gate-model device has and which are not published.
+- `ezeos gaps [--vendor NAME]` CLI command printing that table.
+- `tests/test_quantware.py`: D-line entries, Generation D fidelities, noise model and expected fidelity,
+  exact-unitary transpilation on the three chips, the gap report and the CLI command.
+
+### Changed
+- QuantWare Soprano-D5 and Contralto-D21: 1q 0.999 and 2q 0.997 from QuantWare's Generation D release
+  (2024-02-29, reference-setup results; read 2026-12-09) instead of the unsourced 2q 0.98. Readout and
+  T1/T2 stay `None`: the release's 97.5 % readout needs the Crescendo-S amplifier and its "60 μs"
+  coherence does not say T1 or T2. Confirmed by the Verificador (grok-research PR #75); research by Grok
+  (PR #70).
+- QuantWare Tenor-D64: the unsourced 2q 0.98 is removed (no published figure).
+- All QuantWare entries: price on request and source `quantware.com/product/processors/d-line` (read
+  2026-12-09); the EUR 60,000 / 300,000 figures were third-party reports. Technology notes "fixed couplers".
+
 ## [0.3.12] - 2026-12-08
 
 The catalog stops storing fidelities nobody published, and IQM Halocene 150 joins it.

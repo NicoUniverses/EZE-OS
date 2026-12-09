@@ -66,6 +66,7 @@ print(report)                                          # PRX + CZ on IQM's star 
 
 ```bash
 ezeos devices                                   # chips you can buy, with prices and sources
+ezeos gaps --vendor iqm                         # which published figures each chip still lacks
 ezeos run grover:101 --device rigetti_novera --noisy
 ezeos transpile ghz:4 --device quantware_soprano_d5 --qasm3 > ghz.qasm
 ezeos anneal 0-1,1-2,2-3,3-0                    # MaxCut as a D-Wave style QUBO
@@ -93,7 +94,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 
 | Manufacturer | Model | Qubits | Technology | How EZE OS reaches it |
 |---|---|---|---|---|
-| QuantWare | Soprano-D5, Contralto-D21, Tenor-D64 | 5 / 21 / 64 | superconducting | OpenQASM 3 for your control stack |
+| QuantWare | Soprano-D5, Contralto-D21, Tenor-D64 | 5 / 21 / 64 | superconducting; Soprano-D and Contralto-D 1q 99.9 %, 2q 99.7 % (reference setup); price on request | OpenQASM 3 for your control stack |
 | Rigetti | Novera QPU | 9 | superconducting; natives RX (±π/2, ±π), RZ, CZ (no iSWAP); T1 32 µs, T2 26 µs | OpenQASM 3 export (checked with `rigetti_check`) |
 | Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ; T1 25 µs, T2 10 µs | Amazon Braket |
 | IQM | Spark, Radiance 20, Radiance 54, Radiance 150, Halocene 150 | 5 / 20 / 54 / 150 / 150 | superconducting; natives PRX, CZ; Halocene is the on-prem error-correction line (end of 2026) | iqm-client |

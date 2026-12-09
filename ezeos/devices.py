@@ -21,6 +21,14 @@ PLANNING_FIDELITY: Dict[str, float] = {
     "fidelity_readout": 0.98,
 }
 
+# Optional per-device figures that EZE OS stores only with a public source; None means "not
+# published". The order is the column order of gaps_table().
+PUBLISHED_FIELDS: Tuple[str, ...] = (
+    "fidelity_1q", "fidelity_2q", "fidelity_readout",
+    "gate_time_1q_ns", "gate_time_2q_ns", "t1_us", "t2_us", "readout_ns",
+)
+_GAP_HEADERS = ("1Q", "2Q", "RO", "T_1Q", "T_2Q", "T1", "T2", "T_RO")
+
 
 # --------------------------------------------------------------------------
 # topology helpers
@@ -183,6 +191,14 @@ class Device:
             values.append(default if value is None else value)
         return values[0], values[1], values[2]
 
+    def missing_data(self) -> List[str]:
+        """Names of the :data:`PUBLISHED_FIELDS` this entry leaves as ``None`` (not published)."""
+        return [name for name in PUBLISHED_FIELDS if getattr(self, name) is None]
+
+    def data_coverage(self) -> float:
+        """Fraction of :data:`PUBLISHED_FIELDS` backed by a published figure (0.0 to 1.0)."""
+        return 1.0 - len(self.missing_data()) / len(PUBLISHED_FIELDS)
+
     def has_coherence(self) -> bool:
         """True when the vendor publishes both T1 and T2 for this device."""
         return self.t1_us is not None and self.t2_us is not None
@@ -241,29 +257,42 @@ def _add(d: Device) -> None:
 
 
 # --- bare chips (QPUs) ----------------------------------------------------
+# QuantWare D-line (https://quantware.com/product/processors/d-line, read 2026-12-09): "tunable
+# transmon qubits with fixed couplers"; no price on the page ("contact us directly for a precise
+# quote"), so the EUR 60,000 / 300,000 figures EZE OS carried until 0.3.12 (third-party reports) are
+# gone. Generation D launch, https://quantware.com/news/generation-d-quantum-processors
+# (2024-02-29, read 2026-12-09): for Soprano-D and Contralto-D, "reference setup measurement results"
+# of "average single qubit gate fidelities of 99.9%" and "a two qubit gate fidelity of 99.7%". The same
+# release gives "average coherence times of 60 μs" without saying T1 or T2, so t1_us stays None, and
+# its 97.5 % readout needs the Crescendo-S J-TWPA, so fidelity_readout stays None. Tenor-D64 came
+# later and has no published figure. The coupling maps below are EZE OS assumptions.
+_QUANTWARE_PURCHASE = "Chip only, price on request (QuantWare quotes directly)"
+_QUANTWARE_SOURCE = "https://quantware.com/product/processors/d-line"
 _add(Device(
     key="quantware_soprano_d5", vendor="QuantWare", model="Soprano-D5", qubits=5,
-    technology="superconducting transmon", form="qpu", native_gates=SUPERCONDUCTING_GENERIC,
-    topology=lambda: star(5), purchase="Chip only, from EUR 60,000 (public list price)",
-    source="https://quantware.com/product/soprano",
+    technology="superconducting transmon (fixed couplers)", form="qpu",
+    native_gates=SUPERCONDUCTING_GENERIC, topology=lambda: star(5), purchase=_QUANTWARE_PURCHASE,
+    source=_QUANTWARE_SOURCE,
     sdk="Bring your own control stack (Qblox, Quantum Machines, Zurich Instruments); EZE OS emits OpenQASM 3",
-    fidelity_2q=0.98, aliases=("soprano",),
+    fidelity_1q=0.999, fidelity_2q=0.997,
+    notes="Fidelities are QuantWare's Generation D reference-setup results (2024-02-29); star map assumed.",
+    aliases=("soprano",),
 ))
 _add(Device(
     key="quantware_contralto_d21", vendor="QuantWare", model="Contralto-D21", qubits=21,
-    technology="superconducting transmon", form="qpu", native_gates=SUPERCONDUCTING_GENERIC,
-    topology=lambda: grid(3, 7), purchase="Chip only, from EUR 300,000 (public list price)",
-    source="https://quantware.com/product/contralto",
-    sdk="Bring your own control stack; EZE OS emits OpenQASM 3", fidelity_2q=0.98,
+    technology="superconducting transmon (fixed couplers)", form="qpu",
+    native_gates=SUPERCONDUCTING_GENERIC, topology=lambda: grid(3, 7), purchase=_QUANTWARE_PURCHASE,
+    source=_QUANTWARE_SOURCE, sdk="Bring your own control stack; EZE OS emits OpenQASM 3",
+    fidelity_1q=0.999, fidelity_2q=0.997,
+    notes="Fidelities are QuantWare's Generation D reference-setup results (2024-02-29); 3x7 grid assumed.",
     aliases=("contralto",),
 ))
 _add(Device(
     key="quantware_tenor_d64", vendor="QuantWare", model="Tenor-D64", qubits=64,
-    technology="superconducting transmon", form="qpu", native_gates=SUPERCONDUCTING_GENERIC,
-    topology=lambda: grid(8, 8), purchase="Chip only, price on request",
-    source="https://www.quantware.com/product/tenor",
-    sdk="Bring your own control stack; EZE OS emits OpenQASM 3", fidelity_2q=0.98,
-    aliases=("tenor",),
+    technology="superconducting transmon (fixed couplers)", form="qpu",
+    native_gates=SUPERCONDUCTING_GENERIC, topology=lambda: grid(8, 8), purchase=_QUANTWARE_PURCHASE,
+    source=_QUANTWARE_SOURCE, sdk="Bring your own control stack; EZE OS emits OpenQASM 3",
+    notes="No published fidelity; 8x8 grid assumed.", aliases=("tenor",),
 ))
 _add(Device(
     key="rigetti_novera", vendor="Rigetti Computing", model="Novera QPU", qubits=9,
@@ -542,3 +571,39 @@ def table(gate_model_only: bool = False) -> str:
         rows.append((d.key, d.vendor, d.model, str(d.qubits), d.form, d.technology))
     widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
     return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)) for r in rows)
+
+
+def data_gaps(vendor: Optional[str] = None, gate_model_only: bool = True) -> List[Tuple[Device, List[str]]]:
+    """``(device, missing fields)`` for every catalog entry, optionally for one vendor.
+
+    ``vendor`` matches case-insensitively as a substring of :attr:`Device.vendor`. Annealers are
+    left out by default because gate fidelities and gate times do not apply to them. This is the
+    list of figures still to be found in vendor material before they can enter the catalog.
+    """
+    needle = vendor.lower() if vendor else None
+    out = []
+    for d in unique():
+        if gate_model_only and not d.gate_model:
+            continue
+        if needle and needle not in d.vendor.lower():
+            continue
+        out.append((d, d.missing_data()))
+    return out
+
+
+def missing_by_field(vendor: Optional[str] = None) -> Dict[str, List[str]]:
+    """For each of :data:`PUBLISHED_FIELDS`, the keys of the gate-model devices that lack it."""
+    gaps = data_gaps(vendor)
+    return {name: [d.key for d, missing in gaps if name in missing] for name in PUBLISHED_FIELDS}
+
+
+def gaps_table(vendor: Optional[str] = None) -> str:
+    """Plain-text table of published (``y``) and unpublished (``-``) figures per device."""
+    rows = [("KEY",) + _GAP_HEADERS + ("COVERAGE",)]
+    for d, missing in data_gaps(vendor):
+        marks = tuple("-" if name in missing else "y" for name in PUBLISHED_FIELDS)
+        rows.append((d.key,) + marks + (f"{round(100 * d.data_coverage())}%",))
+    if len(rows) == 1:
+        raise KeyError(f"no gate-model device from vendor '{vendor}'")
+    widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
+    return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows)

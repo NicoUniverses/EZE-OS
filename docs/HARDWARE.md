@@ -8,10 +8,17 @@ out of date**: check with the manufacturer before relying on it.
 
 | Manufacturer | Model | Qubits | Technology | Price | Source |
 |---|---|---|---|---|---|
-| QuantWare (Netherlands) | Soprano-D5 | 5 | superconducting transmon | from EUR 60,000 | <https://quantware.com/product/soprano> |
-| QuantWare | Contralto-D21 | 21 | superconducting transmon | from EUR 300,000 | <https://quantware.com/product/contralto> |
-| QuantWare | Tenor-D64 | 64 | superconducting transmon | on request | <https://www.quantware.com/product/tenor> |
+| QuantWare (Netherlands) | Soprano-D5 | 5 | superconducting transmon, fixed couplers; 1q 99.9 % (average), 2q 99.7 % (Generation D reference setup, 2024-02-29) | quote (no public price) | <https://quantware.com/product/processors/d-line>, <https://quantware.com/news/generation-d-quantum-processors> |
+| QuantWare | Contralto-D21 | 21 | superconducting transmon, fixed couplers; 1q 99.9 % (average), 2q 99.7 % (Generation D reference setup, 2024-02-29) | quote (no public price) | <https://quantware.com/product/processors/d-line>, <https://quantware.com/news/generation-d-quantum-processors> |
+| QuantWare | Tenor-D64 | 64 | superconducting transmon, fixed couplers; no published fidelity | quote (no public price) | <https://quantware.com/product/processors/d-line> |
 | Rigetti Computing (USA) | Novera QPU | 9 | superconducting, tunable couplers | about USD 900,000 for the QPU | <https://rigetti.com/novera> |
+
+QuantWare publishes no price on the D-line page ("contact us directly for a precise quote", read
+2026-12-09); the EUR 60,000 / 300,000 figures listed here until 0.3.12 came from third parties and
+are gone. The Generation D release gives "average coherence times of 60 μs" without saying T1 or T2,
+so EZE OS stores no T1/T2 for these chips, and its 97.5 % readout needs QuantWare's Crescendo-S
+amplifier, so no readout fidelity is stored either. The coupling maps (star for Soprano, 3×7 and 8×8
+grids) are EZE OS assumptions.
 
 A bare QPU needs a dilution refrigerator and room-temperature control electronics
 (for example Qblox, Quantum Machines or Zurich Instruments). EZE OS stops at the gate level:
@@ -67,6 +74,10 @@ algorithm fidelities: Grover 0.83, Deutsch 0.88), so since 0.3.12 their fidelity
 Wherever a vendor publishes no fidelity, noise models and the kernel scheduler use the EZE OS
 planning values in `devices.PLANNING_FIDELITY` (1q 0.999, 2q 0.99, readout 0.98) through
 `Device.planning_fidelities()`; `Device.unpublished_fidelities()` lists the missing figures.
+
+`ezeos gaps` (or `devices.gaps_table()`) prints, for every gate-model device, which of the eight
+sourced figures (1q, 2q and readout fidelity, 1q and 2q gate time, T1, T2, readout time) the catalog
+has and which are still unpublished; `devices.missing_by_field()` gives the same as lists of keys.
 
 ## Quantum annealers
 

@@ -8,7 +8,7 @@ from typing import List, Optional
 
 from . import __version__
 from . import algorithms as A
-from .devices import get as get_device, table
+from .devices import gaps_table, get as get_device, table
 from .kernel import Job, Kernel
 from .qasm import from_qasm2, to_qasm3
 from .transpile import transpile
@@ -42,6 +42,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("devices", help="list supported commercial quantum chips")
+
+    gp = sub.add_parser("gaps", help="show which published figures each device still lacks")
+    gp.add_argument("--vendor", help="only devices whose vendor contains this text")
 
     i = sub.add_parser("info", help="show one device")
     i.add_argument("device")
@@ -80,6 +83,14 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.cmd == "devices":
         print(table())
+        return 0
+    if args.cmd == "gaps":
+        try:
+            print(gaps_table(args.vendor))
+        except KeyError as exc:
+            print(f"error: {exc.args[0]}", file=sys.stderr)
+            return 1
+        print("y = published figure with a public source, - = not published")
         return 0
     if args.cmd == "info":
         print(get_device(args.device).summary())
