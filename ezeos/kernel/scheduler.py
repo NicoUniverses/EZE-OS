@@ -61,7 +61,7 @@ class ResourceManager:
     """Chooses a device for a job and tracks which devices are busy."""
 
     def __init__(self, devices: Optional[List[Device]] = None):
-        self.devices = devices or [d for d in unique() if d.gate_model]
+        self.devices = devices or [d for d in unique() if d.gate_model and d.natives_published()]
         self.busy: Dict[str, str] = {}
 
     def candidates(self, job: Job) -> List[Device]:

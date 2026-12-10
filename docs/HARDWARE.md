@@ -33,6 +33,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | IQM | Halocene 150 (error-correction line) | 150 | superconducting, square lattice with tunable couplers, natives PRX and CZ, layout for surface-code QEC, up to 5 logical qubits; IQM targets 99.7 % physical 2q fidelity (a target, not a measurement, so the catalog stores none); commercially available by the end of 2026 (IQM, 2025-11-13; product page read 2026-12-08) | on-prem, quote (no public price) | <https://iqm.tech/products/iqm-halocene/>, <https://iqm.tech/?p=14348> |
 | IBM (USA) | Quantum System Two, Heron processors | 156 per Heron | superconducting, heavy-hex lattice (Heron r2: 176 couplers, map from the `ibm_fez` fake backend of qiskit-ibm-runtime 0.52.1) | On-Prem Plan: dedicated system serviced and maintained by IBM; quote (no public price) | <https://www.ibm.com/quantum>, <https://quantum.cloud.ibm.com/docs/guides/plans-overview> (read 2026-12-02), <https://quantum.cloud.ibm.com/docs/en/guides/processor-types> (read 2026-12-05) |
 | IonQ (USA) | Forte Enterprise | 36 | trapped ion | quote | <https://ionq.com/quantum-systems/forte-enterprise> |
+| IonQ | Tempo | 100 (target) | trapped ion, all-to-all; IonQ lists 100 qubits and 99.9 % fidelity as targets (not measurements, so the catalog stores no fidelity) and publishes no native gates; first public sale to Notch Compute (Utah) on 2026-12-07, on-prem, installation expected in the second half of 2027 | quote (no public price) | <https://www.ionq.com/quantum-systems/tempo>, [IonQ, 2026-12-07](https://investors.ionq.com/news/news-details/2026/IonQ-and-Notch-Compute-Sign-a-Multi-Year-Multi-Product-Agreement-to-Bring-Quantum-Computing-Networking-and-Sensing-to-Utah/default.aspx) (read 2026-12-10) |
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
 | AQT (Austria) | MARMOT | 20 | trapped ion, fully connected; natives RZ, R, RXX; 1q 99.96 %, 2q 98.47 % (all pairs, 11-qubit register); T1 1.165 s, T2 0.5–1.2 s; gates 10–100 µs; max. 2000 gates per circuit; two 19-inch racks, < 2 kW (AQT, read 2026-12-04) | quote (no public price) | <https://www.aqt.eu/marmot/> |
 | Rigetti | Novera full system | 9 | superconducting | two systems reported at about USD 5.7M | <https://www.rigetti.com/> |
@@ -52,8 +53,12 @@ describes it); the live calibration can disable individual couplers.
 
 IBM publishes only the counts for Nighthawk: 120 qubits and 218 couplers. `devices.grid_shapes(120, 218)`
 returns the only full square lattice with those counts, 10×12, which is the model EZE OS uses. IBM's
-Nighthawk pages do not list the native gates; EZE OS assumes the CZ-based IBM set (CZ, RZ, SX, X) from
-IBM's [native gates guide](https://quantum.cloud.ibm.com/docs/guides/native-gates). Check `backend.target`
+Nighthawk pages do not list the native gates. A third-party paper run on `ibm_phoenix` (Nighthawk r2),
+[arXiv:2609.28657v3](https://arxiv.org/abs/2609.28657v3) (dated 2026-12-01, read 2026-12-10), states: "The
+native gate set consists of the two-qubit CZ gate together with one-qubit gates SX, X and RZ(θ)"; the device
+also exposes RX(θ). That is the IBM set EZE OS uses. The same paper reports, "at the time of our runs", a
+median CZ error of ~1.5×10⁻³, SX error ~2.1×10⁻⁴ and readout assignment error ~6.5×10⁻³; these describe one
+device on one date and are not IBM figures, so the fidelity fields stay empty. Check `backend.target`
 before a real run.
 
 `ezeos.calibration` reads IBM's BackendProperties format (`backend.properties().to_dict()` or the
@@ -118,10 +123,11 @@ time into the relaxation probability `1 - exp(-t/T1)` and the coherence factor `
 
 | Device family | Single-qubit | Two-qubit | Notes |
 |---|---|---|---|
-| IBM Heron r2 / r3, Nighthawk | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change). Nighthawk assumed CZ-based like Heron |
+| IBM Heron r2 / r3, Nighthawk | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change). Nighthawk: CZ + SX, X, RZ per [arXiv:2609.28657v3](https://arxiv.org/abs/2609.28657v3) (third party, `ibm_phoenix`, 2026-12-01); RX(θ) also exposed |
 | IQM | `prx` | `cz` | RZ synthesized from PRX. Radiance: "arbitrary X and Y rotations" and CZ native ([IQM Radiance](https://iqm.tech/products/iqm-radiance/), read 2026-12-01) |
 | Quantinuum Helios | `u1q` (TKET `PhasedX`), `rz` (virtual) | `zzmax` (ZZ() = exp(-iπ/4 Z⊗Z), TKET `ZZMax`), `rzz` (TKET `ZZPhase`) | CX uses the fixed-angle ZZ(); TKET angles are in units of π. Rxxyyzz (TK2) only on request ([Quantinuum docs](https://docs.quantinuum.com/systems/user_guide/hardware_user_guide/system_operation.html), read 2026-11-28) |
 | IonQ Forte | `gpi`, `gpi2` | `zz` (ZZ, angle in turns) | RZ tracked as a virtual frame; ZZ commutes with it. MS is Aria-only ([IonQ docs](https://docs.ionq.com/guides/getting-started-with-native-gates), read 2026-11-27) |
+| IonQ Tempo | not published | not published | `native_gates` is empty: `transpile()` refuses the device and the kernel does not pick it until IonQ publishes the set |
 | AQT IBEX Q1, MARMOT | `r` (R(θ, φ), θ ∈ [0, π], φ ∈ [0, 2π]), `rz` | `rxx` (θ ∈ (0, π/2]) | The AQT API accepts only R, RZ, RXX and a final measurement; `AQTBackend.check()` enforces the ranges and, for MARMOT, the published limit of 2000 gates per circuit ([qiskit-aqt-provider guide](https://qiskit-community.github.io/qiskit-aqt-provider/guide.html), read 2026-11-29) |
 | QuantWare, SpinQ | `rx`, `ry`, `rz` | `cz` | depends on the buyer's control stack |
 | Rigetti Cepheus-1-108Q | `rx` (only ±π/2 and ±π), `rz` (any angle) | `cz` | RY(θ) = RX(π/2)·RZ(−θ)·RX(−π/2); `rigetti_cepheus_check()` rejects uncalibrated RX. CZ replaces Ankaa's iSWAP ([qBraid guide](https://docs.qbraid.com/v2/sdk/user-guide/providers/rigetti), [AWS blog, 2026-06-01](https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/), read 2026-11-30). The AWS blog lists RX and RY; qBraid lists RX and RZ, which EZE OS follows |

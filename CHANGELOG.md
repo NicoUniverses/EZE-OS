@@ -2,6 +2,29 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-10
+
+IonQ Tempo joins the catalog with only what IonQ published, and EZE OS learns to handle a device whose
+native gate set is not public.
+
+### Added
+- IonQ Tempo (`ionq_tempo`, alias `tempo`): 100 physical qubits, trapped ion, all-to-all, on-prem; first
+  public sale to Notch Compute (Utah) on 2026-12-07, installation expected in the second half of 2027, no
+  public price (IonQ release 2026-12-07 and Tempo page, read 2026-12-10). IonQ's 100 qubits and 99.9 %
+  fidelity are targets, so the fidelity fields stay `None`. Research by the Radar Cuántico (radar
+  2026-12-09 §4 H1), confirmed by the Verificador (grok-research PR #80 §3).
+- `Device.natives_published()`: `False` for a gate-model entry with an empty `native_gates` (vendor publishes
+  no set). `to_native()` / `transpile()` raise a clear `ValueError` for it, the default `ResourceManager`
+  leaves it out, and a job pinned to it fails with that message in the kernel log.
+- `tests/test_ionq_tempo.py`.
+
+### Changed
+- IBM Nighthawk: the native set (CZ + SX, X, RZ; RX also exposed) is now cited from arXiv:2609.28657v3
+  (third party, `ibm_phoenix`, dated 2026-12-01, read 2026-12-10) instead of "assumed". The paper's medians
+  (CZ ~1.5e-3, SX ~2.1e-4, readout ~6.5e-3) go into the notes and `docs/HARDWARE.md` as a dated note, not
+  into the fidelity fields. Research by the Radar Cuántico (radar 2026-12-09 §4 H2), confirmed by the
+  Verificador (PR #80 §3–4).
+
 ## [0.4.0] - 2026-12-09
 
 QuantWare's chips carry the figures QuantWare published and nothing else, which closes the 0.3.x item

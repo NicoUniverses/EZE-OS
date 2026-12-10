@@ -142,7 +142,7 @@ def test_qasm_rejects_code_injection():
 
 
 # ---------------------------------------------------------------- transpile
-GATE_DEVICES = [d.key for d in D.unique() if d.gate_model]
+GATE_DEVICES = [d.key for d in D.unique() if d.gate_model and d.natives_published()]
 
 
 def _random_circuit(rng, n, k):

@@ -396,6 +396,9 @@ def _cx_native(c: int, t: int, native: Sequence[str]) -> List[Instruction]:
 
 def to_native(circuit: Circuit, device: Device) -> Circuit:
     native = device.native_gates
+    if device.gate_model and not native:
+        raise ValueError(f"{device.key}: the vendor publishes no native gate set, "
+                         "EZE OS cannot synthesize for it")
     basis_1q = [g for g in native if G.GATES.get(g) and G.GATES[g].num_qubits == 1]
     # expand cx first, then merge the extra 1q gates and synthesize
     expanded = Circuit(circuit.num_qubits, circuit.num_clbits, circuit.name, metadata=dict(circuit.metadata))

@@ -178,6 +178,11 @@ class Device:
     def coupling_map(self) -> List[Edge]:
         return self.topology()
 
+    def natives_published(self) -> bool:
+        """True when the native gate set comes from a public source. Gate-model entries whose
+        vendor has not published it (``native_gates == ()``) cannot be transpiled for or run."""
+        return bool(self.native_gates)
+
     def unpublished_fidelities(self) -> List[str]:
         """Names of the fidelity fields the vendor does not publish (left as ``None``)."""
         return [name for name in PLANNING_FIDELITY if getattr(self, name) is None]
@@ -338,9 +343,12 @@ _add(Device(
 # to Premium and Flex Plan users (IBM blog "What's new Q4 2025"); Nighthawk r2 "available now" on IBM
 # Quantum Platform, most qubits with four neighbours (IBM blog, 2026-08-31). Both read 2026-12-02.
 # grid_shapes(120, 218) == [(10, 12)], so the published counts fix a full 10x12 lattice.
-# IBM does not list Nighthawk's natives on those pages; EZE OS assumes the CZ-based IBM set
-# (CZ, RZ, SX, X) of quantum.cloud.ibm.com/docs/guides/native-gates. Fidelities: no public figure
-# ("Heron-class"), so the fidelity fields stay None (noise models use PLANNING_FIDELITY).
+# IBM's Nighthawk pages do not list the native gates. Third-party source, arXiv:2609.28657v3 (dated
+# 2026-12-01, random-circuit sampling on ibm_phoenix, Nighthawk r2; read 2026-12-10): "The native gate
+# set consists of the two-qubit CZ gate together with one-qubit gates SX, X and RZ(θ)"; RX(θ) is also
+# exposed. That is IBM_NATIVE. The paper's medians "at the time of our runs" (CZ ~1.5e-3, SX ~2.1e-4,
+# readout ~6.5e-3) describe one device on one date, so they go into the notes, not the fidelity fields,
+# which stay None ("Heron-class" is IBM's only wording; noise models use PLANNING_FIDELITY).
 _add(Device(
     key="ibm_nighthawk", vendor="IBM", model="Quantum Nighthawk", qubits=120,
     technology="superconducting transmon, square lattice, 218 tunable couplers", form="cloud",
@@ -348,8 +356,9 @@ _add(Device(
     purchase="Cloud access through IBM Quantum Platform (Premium and Flex plans); no public price",
     source="https://www.ibm.com/quantum/blog/nighthawk-r2",
     sdk="Qiskit + qiskit-ibm-runtime",
-    notes="native set assumed CZ-based like Heron, confirm with backend.target; no fidelity "
-          "is stored because IBM publishes no Nighthawk figure",
+    notes="natives CZ + SX, X, RZ (RX also exposed) per arXiv:2609.28657v3 (third party, "
+          "ibm_phoenix, 2026-12-01); its medians CZ ~1.5e-3, SX ~2.1e-4, readout ~6.5e-3 are one "
+          "run, not an IBM figure, so no fidelity is stored; confirm with backend.target",
     aliases=("nighthawk", "ibm_miami"),
 ))
 
@@ -464,6 +473,25 @@ _add(Device(
     # SPAM error 0.5 %, "T1 & T2: 10-100s, ~1s". T1 keeps the low end of the published range.
     fidelity_1q=0.9998, fidelity_2q=0.996, fidelity_readout=0.995,
     t1_us=10e6, t2_us=1e6, aliases=("ionq", "forte"),
+))
+# IonQ Tempo product page, https://www.ionq.com/quantum-systems/tempo (read 2026-12-10): "Target
+# qubits" 100 ("the number of physical qubits in the system"), "Target fidelity" 99.9 %, designed to
+# target #AQ 64; no native gates, connectivity, price or date. IonQ release of 2026-12-07 (Notch
+# Compute, Utah): "an on-premises IonQ Tempo quantum computer" with "100 physical qubits with all-to-all
+# connectivity", installation "expected in the second half of 2027", no price. Targets are not measured
+# figures and IonQ publishes no Tempo native set, so fidelities stay None and native_gates is empty.
+_add(Device(
+    key="ionq_tempo", vendor="IonQ", model="Tempo", qubits=100,
+    technology="trapped ion, all-to-all", form="system", native_gates=(),
+    topology=lambda: all_to_all(100),
+    purchase="On-prem system, sales quote (no public price); first public sale 2026-12-07, "
+             "installation expected in the second half of 2027",
+    source="https://www.ionq.com/quantum-systems/tempo",
+    sdk="IonQ API / Qiskit-IonQ (native set not published)",
+    notes="100 qubits and 99.9 % fidelity are IonQ targets, not measurements, so no fidelity is "
+          "stored; IonQ publishes no Tempo native gates, so EZE OS assumes none and will not "
+          "transpile for it; on-prem and all-to-all per IonQ's Notch Compute release (2026-12-07)",
+    aliases=("tempo",),
 ))
 _add(Device(
     key="quantinuum_helios", vendor="Quantinuum", model="Helios", qubits=98,

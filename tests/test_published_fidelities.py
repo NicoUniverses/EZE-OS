@@ -30,7 +30,7 @@ def test_planning_values_are_the_documented_assumptions():
     assert list(D.PLANNING_FIDELITY) == ["fidelity_1q", "fidelity_2q", "fidelity_readout"]
 
 
-@pytest.mark.parametrize("key", ["spinq_triangulum", "spinq_gemini_mini", "ibm_nighthawk", "iqm_halocene_150"])
+@pytest.mark.parametrize("key", ["spinq_triangulum", "spinq_gemini_mini", "ibm_nighthawk", "iqm_halocene_150", "ionq_tempo"])
 def test_unpublished_fidelities_stay_none(key):
     dev = D.get(key)
     assert (dev.fidelity_1q, dev.fidelity_2q, dev.fidelity_readout) == (None, None, None)

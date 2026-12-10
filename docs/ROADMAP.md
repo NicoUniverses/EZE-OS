@@ -29,6 +29,7 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] IBM Heron r2: real heavy-hex coupling map (`heron_r2()`, `heavy_hex_rows()`), edge for edge equal to `ibm_fez` in qiskit-ibm-runtime 0.52.1 (0.3.9)
 - [x] IBM Heron r3 (`ibm_heron_r3`, cloud): same coupling map and natives as r2 per the qiskit-ibm-runtime 0.52.1 fake backends; the difference is calibration, loaded with the new `ezeos.calibration` reader (0.3.11)
 - [x] IQM Halocene 150 (`iqm_halocene_150`, on-prem QEC line, available end of 2026): square lattice with tunable couplers and PRX + CZ from IQM's product page; the 2q target of 99.7 % is not stored as a fidelity (0.3.12)
+- [x] IonQ Tempo (`ionq_tempo`, on-prem, 100 qubits all-to-all, H2 2027): targets not stored as fidelities, natives not published, so `Device.natives_published()` keeps it out of transpilation and kernel scheduling; Nighthawk natives cited from arXiv:2609.28657v3 instead of assumed (0.4.1)
 
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers
