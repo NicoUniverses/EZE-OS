@@ -31,6 +31,10 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] IQM Halocene 150 (`iqm_halocene_150`, on-prem QEC line, available end of 2026): square lattice with tunable couplers and PRX + CZ from IQM's product page; the 2q target of 99.7 % is not stored as a fidelity (0.3.12)
 - [x] IonQ Tempo (`ionq_tempo`, on-prem, 100 qubits all-to-all, H2 2027): targets not stored as fidelities, natives not published, so `Device.natives_published()` keeps it out of transpilation and kernel scheduling; Nighthawk natives cited from arXiv:2609.28657v3 instead of assumed (0.4.1)
 
+## 0.4.x: coupling maps with a source
+- [x] IQM Radiance 20 on the Garnet map (`iqm_garnet()`, 30 pairs from `IQMFakeGarnet`; inference, marked in the notes) (0.4.2)
+- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 54/150 and Halocene shapes, Nighthawk 10×12, SpinQ
+
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers
 - [ ] Doctrine DBAL middleware that logs QQL next to SQL

@@ -2,6 +2,23 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.2] - 2026-12-11
+
+IQM Radiance 20 gets a coupling map with a source instead of an assumed grid.
+
+### Added
+- `devices.iqm_garnet()`: the 30 couplers of IQM's 20-qubit Garnet QPU, taken pair by pair from
+  `IQMFakeGarnet` in iqm-client 37.1.1 (PyPI, read 2026-12-11), `QB{k+1}` → qubit `k`.
+- `tests/test_iqm_garnet.py`: exact pair list, degrees (2–4), connectivity and bipartiteness of the lattice,
+  an optional check against iqm-client when installed, exact-unitary transpilation on a 3-qubit path and
+  routing between unconnected corners.
+
+### Changed
+- `iqm_radiance_20` now uses `iqm_garnet()` instead of a 4×5 grid. IQM's FAQ quotes the median CZ "over 30
+  pairs"; Garnet has 30 couplers, the grid had 31. The notes mark it as an inference (IQM does not say Radiance
+  20 uses the Garnet layout). Research by Grok (grok-research PR #83), confirmed by the Verificador
+  (verification 2026-12-10 §3).
+
 ## [0.4.1] - 2026-12-10
 
 IonQ Tempo joins the catalog with only what IonQ published, and EZE OS learns to handle a device whose

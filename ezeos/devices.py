@@ -138,6 +138,26 @@ def heron_r2() -> List[Edge]:
     return heavy_hex_rows(8, 16)
 
 
+# Couplers of IQM's 20-qubit Garnet QPU as (QBa, QBb) pairs, 1-based like IQM names them, in the order
+# of the two-qubit error table of ``IQMFakeGarnet`` (iqm-client 37.1.1 on PyPI,
+# iqm/qiskit_iqm/fake_backends/fake_garnet.py, read 2026-12-11; research by Grok, grok-research PR #83,
+# pair list confirmed by the EZE OS verifier on 2026-12-10).
+_GARNET_PAIRS_QB = (
+    (1, 2), (1, 4), (2, 5), (3, 4), (8, 3), (4, 5), (9, 4), (5, 6), (10, 5), (6, 7),
+    (11, 6), (12, 7), (8, 9), (8, 13), (9, 10), (9, 14), (10, 11), (10, 15), (11, 12), (16, 11),
+    (17, 12), (13, 14), (14, 15), (18, 14), (16, 15), (19, 15), (16, 17), (16, 20), (18, 19), (19, 20),
+)
+
+
+def iqm_garnet() -> List[Edge]:
+    """Coupling map of IQM Garnet: 20 qubits, 30 tunable couplers, square lattice cut to a diamond.
+
+    Qubit ``k`` is IQM's ``QB{k+1}``. The edges are those of ``IQMFakeGarnet`` in iqm-client,
+    normalised to ``(low, high)``, in the order IQM lists them.
+    """
+    return [tuple(sorted((a - 1, b - 1))) for a, b in _GARNET_PAIRS_QB]
+
+
 # --------------------------------------------------------------------------
 # device model
 # --------------------------------------------------------------------------
@@ -380,13 +400,17 @@ _add(Device(
 # >= 97.0 %, PRX <= 40 ns, CZ <= 60 ns (minimum guarantees: 99.7 %, 99.0 %, 95.0 %, 60 ns, 100 ns).
 # Radiance 20 FAQ: median CZ 99.51 % over 30 pairs. Radiance 54 benchmarks: median CZ 99.5 %.
 # No price is published; delivery "starting from 6 months".
+# Radiance 20 layout: IQM does not publish it. The FAQ's "30 pairs" matches the 30 couplers of IQM's
+# 20-qubit Garnet QPU (iqm_garnet()), while a 4x5 grid would have 31. Using the Garnet map is an EZE OS
+# inference: no IQM page says Radiance 20 uses the Garnet layout (EZE OS verifier, 2026-12-10).
 IQM_RADIANCE_SOURCE = "https://iqm.tech/products/iqm-radiance/"
 _add(Device(
     key="iqm_radiance_20", vendor="IQM Quantum Computers", model="IQM Radiance 20", qubits=20,
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
-    topology=lambda: grid(4, 5), purchase="Full system, sales quote (no public price)",
+    topology=iqm_garnet, purchase="Full system, sales quote (no public price)",
     source=IQM_RADIANCE_SOURCE, sdk="iqm-client / Qiskit-on-IQM", fidelity_2q=0.9951,
-    notes="2q: median CZ over 30 pairs (IQM FAQ); the 20-qubit layout is not published, 4x5 grid assumed",
+    notes="2q: median CZ over 30 pairs (IQM FAQ); coupling map of IQM Garnet (IQMFakeGarnet in "
+          "iqm-client, 30 pairs) - inference, IQM does not confirm Radiance 20 uses the Garnet layout",
 ))
 _add(Device(
     key="iqm_radiance_54", vendor="IQM Quantum Computers", model="IQM Radiance 54", qubits=54,

@@ -93,6 +93,14 @@ has and which are still unpublished; `devices.missing_by_field()` gives the same
 Annealers do not run gate circuits. EZE OS models them with `ezeos.annealing.QUBO`
 and hands the problem to D-Wave's Ocean SDK.
 
+## Coupling map of IQM Radiance 20
+
+IQM does not publish the Radiance 20 layout. Its FAQ gives the median CZ "over 30 pairs", and IQM's
+20-qubit Garnet QPU has exactly 30 couplers, so since 0.4.2 `iqm_radiance_20` uses `devices.iqm_garnet()`:
+the 30 pairs of `IQMFakeGarnet` (iqm-client 37.1.1, `iqm/qiskit_iqm/fake_backends/fake_garnet.py`, read
+2026-12-11), a square lattice cut to a diamond, every qubit with 2 to 4 neighbours. The 4×5 grid used before
+had 31 couplers. That Radiance 20 shares Garnet's layout is an inference: no IQM page says so.
+
 ## Gate times
 
 `ezeos.timing.schedule()` builds an as-soon-as-possible schedule of a native circuit from published
