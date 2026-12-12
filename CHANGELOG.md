@@ -2,6 +2,27 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.3] - 2026-12-12
+
+IQM Radiance 54 gets a coupling map with a source instead of an assumed 6×9 grid.
+
+### Added
+- `devices.iqm_aphrodite()`: the 90 couplers of IQM's 54-qubit Aphrodite architecture, taken pair by pair
+  from the `connectivity` list of `IQMFakeAphrodite` in iqm-client 37.1.1 (PyPI,
+  `iqm/qiskit_iqm/fake_backends/fake_aphrodite.py`, read 2026-12-12), `QB{k+1}` → qubit `k`.
+- `devices.iqm_pairs()`: converts IQM's 1-based `(QBa, QBb)` pairs to 0-based edges and rejects
+  self-loops, duplicates and qubit numbers below 1; `iqm_garnet()` now uses it too.
+- `tests/test_iqm_aphrodite.py`: exact pair list, degrees (16 × 2, 4 × 3, 34 × 4), a check that the map is a
+  full square lattice cut to a diamond (rows of 2, 5, 7, 8, 9, 8, 7, 5, 3 qubits, every neighbouring pair
+  coupled), an optional check against iqm-client when installed, exact-unitary transpilation on a
+  plaquette and routing between far corners.
+
+### Changed
+- `iqm_radiance_54` now uses `iqm_aphrodite()` instead of a 6×9 grid (93 couplers; Aphrodite has 90). The
+  notes mark it as an inference: IQM does not say Radiance 54 uses the Aphrodite layout. The fake backend's
+  PRX 40 ns / CZ 120 ns are noise-model inputs, not IQM specifications, and are not stored. Research by
+  Grok (grok-research PR #93), pair list checked by Claude against iqm-client 37.1.1.
+
 ## [0.4.2] - 2026-12-11
 
 IQM Radiance 20 gets a coupling map with a source instead of an assumed grid.

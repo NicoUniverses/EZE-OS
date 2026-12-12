@@ -149,13 +149,57 @@ _GARNET_PAIRS_QB = (
 )
 
 
+def iqm_pairs(pairs_qb) -> List[Edge]:
+    """Turn IQM's 1-based ``(QBa, QBb)`` coupler pairs into 0-based ``(low, high)`` edges.
+
+    Qubit ``k`` is IQM's ``QB{k+1}``; the order of the pairs is kept. Duplicated pairs, self-loops
+    and qubit numbers below 1 are rejected, since a coupling map copied by hand must be exact.
+    """
+    edges: List[Edge] = []
+    for a, b in pairs_qb:
+        if a < 1 or b < 1 or a == b:
+            raise ValueError(f"bad IQM pair (QB{a}, QB{b})")
+        edge = (min(a, b) - 1, max(a, b) - 1)
+        if edge in edges:
+            raise ValueError(f"duplicated IQM pair (QB{a}, QB{b})")
+        edges.append(edge)
+    return edges
+
+
 def iqm_garnet() -> List[Edge]:
     """Coupling map of IQM Garnet: 20 qubits, 30 tunable couplers, square lattice cut to a diamond.
 
     Qubit ``k`` is IQM's ``QB{k+1}``. The edges are those of ``IQMFakeGarnet`` in iqm-client,
     normalised to ``(low, high)``, in the order IQM lists them.
     """
-    return [tuple(sorted((a - 1, b - 1))) for a, b in _GARNET_PAIRS_QB]
+    return iqm_pairs(_GARNET_PAIRS_QB)
+
+
+# Couplers of IQM's 54-qubit Aphrodite architecture as (QBa, QBb) pairs, 1-based, in the order of the
+# ``connectivity`` list of ``IQMFakeAphrodite`` (iqm-client 37.1.1 on PyPI,
+# iqm/qiskit_iqm/fake_backends/fake_aphrodite.py, dut_label "M213_W0_H03_Z99", read 2026-12-12; research by
+# Grok, grok-research PR #93, pair list checked by Claude against the same file). The fake backend's noise
+# model uses PRX 40 ns and CZ 120 ns; those are model inputs, not IQM specifications, and are not stored.
+_APHRODITE_PAIRS_QB = (
+    (1, 2), (1, 5), (2, 6), (3, 4), (3, 9), (4, 5), (4, 10), (5, 6), (5, 11), (6, 7),
+    (6, 12), (7, 13), (8, 9), (8, 16), (9, 10), (9, 17), (10, 11), (10, 18), (11, 12), (11, 19),
+    (12, 13), (12, 20), (13, 14), (13, 21), (14, 22), (15, 16), (15, 23), (16, 17), (16, 24), (17, 18),
+    (17, 25), (18, 19), (18, 26), (19, 20), (19, 27), (20, 21), (20, 28), (21, 22), (21, 29), (22, 30),
+    (23, 24), (24, 25), (24, 32), (25, 26), (25, 33), (26, 27), (26, 34), (27, 28), (27, 35), (28, 29),
+    (28, 36), (29, 30), (29, 37), (30, 31), (30, 38), (31, 39), (32, 33), (32, 40), (33, 34), (33, 41),
+    (34, 35), (34, 42), (35, 36), (35, 43), (36, 37), (36, 44), (37, 38), (37, 45), (38, 39), (38, 46),
+    (40, 41), (41, 42), (41, 47), (42, 43), (42, 48), (43, 44), (43, 49), (44, 45), (44, 50), (45, 46),
+    (45, 51), (47, 48), (48, 49), (48, 52), (49, 50), (49, 53), (50, 51), (50, 54), (52, 53), (53, 54),
+)
+
+
+def iqm_aphrodite() -> List[Edge]:
+    """Coupling map of IQM's 54-qubit Aphrodite architecture: 90 tunable couplers.
+
+    A square lattice cut to a diamond, every qubit with 2 to 4 neighbours (a full 6x9 grid would have
+    93 couplers). Qubit ``k`` is IQM's ``QB{k+1}``; edges as in ``IQMFakeAphrodite``, in IQM's order.
+    """
+    return iqm_pairs(_APHRODITE_PAIRS_QB)
 
 
 # --------------------------------------------------------------------------
@@ -403,6 +447,9 @@ _add(Device(
 # Radiance 20 layout: IQM does not publish it. The FAQ's "30 pairs" matches the 30 couplers of IQM's
 # 20-qubit Garnet QPU (iqm_garnet()), while a 4x5 grid would have 31. Using the Garnet map is an EZE OS
 # inference: no IQM page says Radiance 20 uses the Garnet layout (EZE OS verifier, 2026-12-10).
+# Radiance 54 layout: not published either. Since 0.4.3 it uses the 90 couplers of IQM's 54-qubit Aphrodite
+# architecture (iqm_aphrodite(), IQMFakeAphrodite in iqm-client) instead of an assumed 6x9 grid (93); that
+# Radiance 54 has the Aphrodite layout is also an inference, not confirmed by IQM.
 IQM_RADIANCE_SOURCE = "https://iqm.tech/products/iqm-radiance/"
 _add(Device(
     key="iqm_radiance_20", vendor="IQM Quantum Computers", model="IQM Radiance 20", qubits=20,
@@ -415,9 +462,11 @@ _add(Device(
 _add(Device(
     key="iqm_radiance_54", vendor="IQM Quantum Computers", model="IQM Radiance 54", qubits=54,
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
-    topology=lambda: grid(6, 9), purchase="Full system, sales quote (no public price)",
+    topology=iqm_aphrodite, purchase="Full system, sales quote (no public price)",
     source=IQM_RADIANCE_SOURCE, sdk="iqm-client / Qiskit-on-IQM", fidelity_2q=0.995,
-    notes="square lattice with tunable couplers; 2q: published median CZ",
+    notes="square lattice with tunable couplers; 2q: published median CZ; coupling map of IQM's "
+          "Aphrodite architecture (IQMFakeAphrodite in iqm-client 37.1.1, fake_aphrodite.py, 90 pairs) - "
+          "inference, IQM does not confirm Radiance 54 uses the Aphrodite layout",
     aliases=("radiance",),
 ))
 _add(Device(

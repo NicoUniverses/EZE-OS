@@ -101,6 +101,15 @@ the 30 pairs of `IQMFakeGarnet` (iqm-client 37.1.1, `iqm/qiskit_iqm/fake_backend
 2026-12-11), a square lattice cut to a diamond, every qubit with 2 to 4 neighbours. The 4×5 grid used before
 had 31 couplers. That Radiance 20 shares Garnet's layout is an inference: no IQM page says so.
 
+## Coupling map of IQM Radiance 54
+
+The Radiance 54 layout is not published either; IQM's page only says "square lattice with tunable couplers".
+Since 0.4.3 `iqm_radiance_54` uses `devices.iqm_aphrodite()`: the 90 pairs of `IQMFakeAphrodite`, IQM's
+54-qubit architecture (iqm-client 37.1.1, `iqm/qiskit_iqm/fake_backends/fake_aphrodite.py`, read 2026-12-12),
+a square lattice cut to a diamond with rows of 2, 5, 7, 8, 9, 8, 7, 5 and 3 qubits. The 6×9 grid used before
+had 93 couplers. That Radiance 54 shares Aphrodite's layout is an inference. The fake backend's PRX 40 ns and
+CZ 120 ns are inputs of its noise model, not IQM specifications, so they are not stored as gate times.
+
 ## Gate times
 
 `ezeos.timing.schedule()` builds an as-soon-as-possible schedule of a native circuit from published
