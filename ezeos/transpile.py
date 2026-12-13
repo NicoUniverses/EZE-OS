@@ -501,6 +501,9 @@ class TranspileReport:
 
 def transpile(circuit: Circuit, device: Device, layout: Optional[Layout] = None) -> Tuple[Circuit, TranspileReport]:
     if not device.gate_model:
+        if device.programming_model() == "analog":
+            raise ValueError(f"{device.model} runs in analog mode only (no digital gates); "
+                             f"program it with its pulse SDK: {device.sdk}")
         raise ValueError(f"{device.model} is not a gate-model device; use ezeos.annealing instead")
     lowered = lower_to_cx(circuit)
     cx_before = sum(1 for i in lowered if i.name == "cx")

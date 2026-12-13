@@ -29,7 +29,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Circuits | `ezeos.circuit` | Fluent circuit API, depth, layers, inverse, ASCII drawing |
 | Simulator | `ezeos.simulator` | Pure-Python state-vector simulator (up to 22 qubits), noise from device fidelities |
 | Stabilizer | `ezeos.stabilizer` | Clifford tableau simulator (Aaronson-Gottesman) for thousands of qubits, with Pauli and readout noise |
-| Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, price, source |
+| Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, dated prices with their kind (`ezeos prices`), source |
 | Calibration | `ezeos.calibration` | Reads IBM BackendProperties snapshots (no Qiskit needed), medians per figure, applies them to a device |
 | Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
@@ -104,6 +104,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | AQT | MARMOT (on-prem), IBEX Q1 (cloud) | 20 / 12 | trapped ion; natives R, RZ, RXX; MARMOT T1 1.165 s | qiskit-aqt-provider (`aqt`) / Amazon Braket |
 | SpinQ | Gemini Mini, Triangulum | 2 / 3 | NMR, desktop; no published gate fidelity | OpenQASM export |
 | D-Wave | Advantage2 | 4,400+ | annealing | `ezeos.annealing` + Ocean |
+| Pasqal | Orion Gamma | 140–200 | neutral atoms, analog mode only (the transpiler refuses it) | Pulser |
 
 The vendor adapters have **not** been validated on physical hardware by this project yet.
 

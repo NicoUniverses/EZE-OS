@@ -206,6 +206,50 @@ def iqm_aphrodite() -> List[Edge]:
 # device model
 # --------------------------------------------------------------------------
 
+# Kinds of public price figure. Only "list" is a price a buyer can expect to pay today; the
+# others are history or deals and are never shown as the current price.
+PRICE_KINDS: Dict[str, str] = {
+    "list": "current list price published by the vendor",
+    "launch": "vendor price announced at launch (may no longer apply)",
+    "order": "reported purchase orders, possibly several units and services",
+    "contract": "public procurement contract (total acquisition cost)",
+}
+
+
+@dataclass(frozen=True)
+class PricePoint:
+    """One dated public price figure, always with the source it was read from."""
+    amount: float
+    currency: str             # ISO 4217 code, e.g. "USD", "EUR"
+    date: str                 # date of the announcement, ISO "YYYY-MM-DD"
+    kind: str                 # one of PRICE_KINDS
+    covers: str               # what the money buys, in the source's terms
+    source: str
+    units: int = 1
+    starting_at: bool = False  # the source says "starting at" / "from"
+
+    def __post_init__(self):
+        if self.kind not in PRICE_KINDS:
+            raise ValueError(f"unknown price kind '{self.kind}'")
+        if self.amount <= 0 or self.units < 1:
+            raise ValueError("a price point needs a positive amount and at least one unit")
+        if len(self.currency) != 3 or not self.currency.isupper():
+            raise ValueError(f"currency must be an ISO 4217 code, got '{self.currency}'")
+        y, m, d = (int(x) for x in self.date.split("-"))
+        if not (1 <= m <= 12 and 1 <= d <= 31 and y >= 1990):
+            raise ValueError(f"bad date '{self.date}'")
+
+    def per_unit(self) -> float:
+        """Amount divided by ``units``; for orders this is an average, not a list price."""
+        return self.amount / self.units
+
+    def label(self) -> str:
+        prefix = "from " if self.starting_at else ""
+        amount = f"{self.currency} {self.amount:,.0f}"
+        units = f" for {self.units} units" if self.units > 1 else ""
+        return f"{prefix}{amount}{units} ({self.kind}, {self.date})"
+
+
 @dataclass(frozen=True)
 class Device:
     key: str
@@ -237,7 +281,26 @@ class Device:
     readout_ns: Optional[float] = None
     # published maximum number of gate operations per circuit; None when not published
     max_gates: Optional[int] = None
+    # dated public price figures, oldest first; empty when nothing is published
+    prices: Tuple[PricePoint, ...] = ()
+    # how the machine is programmed when it is not a gate-model device: "annealing" or "analog"
+    non_gate_model: Optional[str] = None
     aliases: Tuple[str, ...] = field(default_factory=tuple)
+
+    def programming_model(self) -> str:
+        """``"gate"``, ``"annealing"`` or ``"analog"``."""
+        if self.gate_model:
+            return "gate"
+        return self.non_gate_model or "annealing"
+
+    def list_price(self) -> Optional[PricePoint]:
+        """The newest current list price, or None when the vendor quotes on request."""
+        current = [p for p in self.prices if p.kind == "list"]
+        return max(current, key=lambda p: p.date) if current else None
+
+    def price_history(self) -> List[PricePoint]:
+        """All price figures sorted by date, oldest first."""
+        return sorted(self.prices, key=lambda p: p.date)
 
     def coupling_map(self) -> List[Edge]:
         return self.topology()
@@ -363,12 +426,27 @@ _add(Device(
     source=_QUANTWARE_SOURCE, sdk="Bring your own control stack; EZE OS emits OpenQASM 3",
     notes="No published fidelity; 8x8 grid assumed.", aliases=("tenor",),
 ))
+# Novera prices. Launch release, 2023-12-06 (read 2026-12-13): the QPU is available to order "starting
+# at $900,000"; no newer list price is published (the Novera page asks to contact Rigetti). Release of
+# 2025-09-30 (read 2026-12-13): "purchase orders totaling approximately $5.7 million for two 9-qubit
+# Novera quantum computing systems", delivery in H1 2026, no per-unit price. Verified in grok-research
+# PR #90 section 3 and PR #94 section 1.
+_NOVERA_PRICES = (
+    PricePoint(900_000, "USD", "2023-12-06", "launch", "Novera QPU (9 qubits)",
+               "https://investors.rigetti.com/news-releases/news-release-details/"
+               "rigetti-launches-novera-qpu-companys-first-commercially", starting_at=True),
+    PricePoint(5_700_000, "USD", "2025-09-30", "order", "two 9-qubit Novera quantum computing systems",
+               "https://investors.rigetti.com/news-releases/news-release-details/"
+               "rigetti-announces-purchase-orders-two-quantum-computing-systems", units=2),
+)
 _add(Device(
     key="rigetti_novera", vendor="Rigetti Computing", model="Novera QPU", qubits=9,
     technology="superconducting transmon (Ankaa-class, tunable couplers)", form="qpu",
     native_gates=RIGETTI_NATIVE, topology=lambda: grid(3, 3),
-    purchase="QPU from USD 900,000; full Novera system with fridge and control also sold",
+    purchase="QPU launched at USD 900,000 (2023-12-06); current price on request; full Novera "
+             "system with fridge and control also sold",
     source="https://rigetti.com/novera",
+    prices=_NOVERA_PRICES,
     sdk="pyQuil / Quil-T, or OpenQASM via Amazon Braket-compatible tooling",
     # Novera page (read 2026-12-03), "Median Time Duration (µs)": T1 Lifetime 32, T2 Lifetime 26
     # (T2 kind not stated); "Median Fidelity (per op.)": single-qubit 99.9 %, two-qubit 99.6 %.
@@ -624,14 +702,29 @@ _add(Device(
     topology=lambda: [], purchase="On-premises purchase available, contact D-Wave",
     source="https://www.dwavequantum.com/solutions-and-products/systems/",
     sdk="D-Wave Ocean SDK (QUBO / Ising problems, not gate circuits)", gate_model=False,
+    non_gate_model="annealing",
     aliases=("dwave", "advantage2"),
 ))
+# Pasqal Orion Gamma. Pasqal QPU docs, https://docs.pasqal.com/qpu-emulators/qpus/ (read 2026-12-13):
+# FRESNEL_SA1 "140-200" max qubits (max_atom_num 200) and SOL "up to 140 qubits", both "Analog mode";
+# SOL only at the Cineca HPC centre. EuroHPC release of 2025-03-27 (read 2026-12-13): EuroQCS-Italy,
+# a neutral-atom quantum simulator by Pasqal with "at least 140 qubits operating in analogue mode",
+# hosted by CINECA in Bologna, "a total acquisition cost of EUR 13 million" (the EUR 12.99M EZE OS
+# carried until 0.4.3 had no primary source). SOL was inaugurated at CINECA on 2026-06-11 (grok-research
+# PR #90 section 3). No digital gate set is published, so the transpiler refuses it.
 _add(Device(
-    key="pasqal_orion", vendor="Pasqal", model="Orion (140+ atoms)", qubits=140,
+    key="pasqal_orion", vendor="Pasqal", model="Orion Gamma", qubits=140,
     technology="neutral atoms (analog / Rydberg)", form="system", native_gates=(),
-    topology=lambda: [], purchase="Contract; public deal reported at EUR 12.99M",
-    source="https://www.pasqal.com/", sdk="Pulser (analog pulse sequences)", gate_model=False,
-    aliases=("pasqal",),
+    topology=lambda: [], purchase="By contract, no public price (EuroQCS-Italy: EUR 13M procurement, 2025-03-27)",
+    source="https://docs.pasqal.com/qpu-emulators/qpus/", sdk="Pulser (analog pulse sequences)",
+    gate_model=False, non_gate_model="analog",
+    prices=(PricePoint(13_000_000, "EUR", "2025-03-27", "contract",
+                       "EuroQCS-Italy neutral-atom quantum simulator (>= 140 qubits, analogue), hosted at CINECA",
+                       "https://eurohpc-ju.europa.eu/signature-procurement-contract-eurohpc-quantum-"
+                       "computer-located-italy-2025-03-27_en"),),
+    notes="140 to 200 atoms depending on the unit (FRESNEL_SA1 up to 200, SOL at CINECA up to 140); "
+          "analog mode only, program it with Pulser.",
+    aliases=("pasqal", "orion_gamma"),
 ))
 
 # simulator target
@@ -706,5 +799,22 @@ def gaps_table(vendor: Optional[str] = None) -> str:
         rows.append((d.key,) + marks + (f"{round(100 * d.data_coverage())}%",))
     if len(rows) == 1:
         raise KeyError(f"no gate-model device from vendor '{vendor}'")
+    widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
+    return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows)
+
+
+def price_table() -> str:
+    """Plain-text table of every dated public price figure in the catalog, oldest first.
+
+    Only ``list`` rows are prices a buyer can expect today; ``launch``, ``order`` and ``contract``
+    rows are history or deals and say so in the KIND column.
+    """
+    rows = [("KEY", "DATE", "KIND", "AMOUNT", "UNITS", "COVERS")]
+    points = [(d, p) for d in unique() for p in d.prices]
+    for d, p in sorted(points, key=lambda dp: (dp[1].date, dp[0].key)):
+        amount = ("from " if p.starting_at else "") + f"{p.currency} {p.amount:,.0f}"
+        rows.append((d.key, p.date, p.kind, amount, str(p.units), p.covers))
+    if len(rows) == 1:
+        raise KeyError("no device in the catalog has a published price")
     widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
     return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows)

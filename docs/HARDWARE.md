@@ -11,7 +11,7 @@ out of date**: check with the manufacturer before relying on it.
 | QuantWare (Netherlands) | Soprano-D5 | 5 | superconducting transmon, fixed couplers; 1q 99.9 % (average), 2q 99.7 % (Generation D reference setup, 2024-02-29) | quote (no public price) | <https://quantware.com/product/processors/d-line>, <https://quantware.com/news/generation-d-quantum-processors> |
 | QuantWare | Contralto-D21 | 21 | superconducting transmon, fixed couplers; 1q 99.9 % (average), 2q 99.7 % (Generation D reference setup, 2024-02-29) | quote (no public price) | <https://quantware.com/product/processors/d-line>, <https://quantware.com/news/generation-d-quantum-processors> |
 | QuantWare | Tenor-D64 | 64 | superconducting transmon, fixed couplers; no published fidelity | quote (no public price) | <https://quantware.com/product/processors/d-line> |
-| Rigetti Computing (USA) | Novera QPU | 9 | superconducting, tunable couplers | about USD 900,000 for the QPU | <https://rigetti.com/novera> |
+| Rigetti Computing (USA) | Novera QPU | 9 | superconducting, tunable couplers | launched "starting at USD 900,000" for the QPU (2023-12-06); current price on request | <https://rigetti.com/novera>, [Rigetti, 2023-12-06](https://investors.rigetti.com/news-releases/news-release-details/rigetti-launches-novera-qpu-companys-first-commercially) |
 
 QuantWare publishes no price on the D-line page ("contact us directly for a precise quote", read
 2026-12-09); the EUR 60,000 / 300,000 figures listed here until 0.3.12 came from third parties and
@@ -36,8 +36,8 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | IonQ | Tempo | 100 (target) | trapped ion, all-to-all; IonQ lists 100 qubits and 99.9 % fidelity as targets (not measurements, so the catalog stores no fidelity) and publishes no native gates; first public sale to Notch Compute (Utah) on 2026-12-07, on-prem, installation expected in the second half of 2027 | quote (no public price) | <https://www.ionq.com/quantum-systems/tempo>, [IonQ, 2026-12-07](https://investors.ionq.com/news/news-details/2026/IonQ-and-Notch-Compute-Sign-a-Multi-Year-Multi-Product-Agreement-to-Bring-Quantum-Computing-Networking-and-Sensing-to-Utah/default.aspx) (read 2026-12-10) |
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
 | AQT (Austria) | MARMOT | 20 | trapped ion, fully connected; natives RZ, R, RXX; 1q 99.96 %, 2q 98.47 % (all pairs, 11-qubit register); T1 1.165 s, T2 0.5–1.2 s; gates 10–100 µs; max. 2000 gates per circuit; two 19-inch racks, < 2 kW (AQT, read 2026-12-04) | quote (no public price) | <https://www.aqt.eu/marmot/> |
-| Rigetti | Novera full system | 9 | superconducting | two systems reported at about USD 5.7M | <https://www.rigetti.com/> |
-| Pasqal (France) | Orion | 140+ atoms | neutral atoms, analog | contract | <https://www.pasqal.com/> |
+| Rigetti | Novera full system | 9 | superconducting | orders for two systems totaling about USD 5.7M (2025-09-30; not a list price, no per-unit figure) | [Rigetti, 2025-09-30](https://investors.rigetti.com/news-releases/news-release-details/rigetti-announces-purchase-orders-two-quantum-computing-systems) |
+| Pasqal (France) | Orion Gamma | 140–200 atoms | neutral atoms, **analog mode only** (no digital gate set; program it with Pulser); SOL at CINECA up to 140 qubits | by contract, no public price; EuroQCS-Italy procurement EUR 13M (EuroHPC, 2025-03-27) | <https://docs.pasqal.com/qpu-emulators/qpus/>, [EuroHPC, 2025-03-27](https://eurohpc-ju.europa.eu/signature-procurement-contract-eurohpc-quantum-computer-located-italy-2025-03-27_en) (read 2026-12-13) |
 
 ## Cloud-only processors
 

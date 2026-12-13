@@ -8,7 +8,7 @@ from typing import List, Optional
 
 from . import __version__
 from . import algorithms as A
-from .devices import gaps_table, get as get_device, table
+from .devices import PRICE_KINDS, gaps_table, get as get_device, price_table, table
 from .kernel import Job, Kernel
 from .qasm import from_qasm2, to_qasm3
 from .transpile import transpile
@@ -45,6 +45,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     gp = sub.add_parser("gaps", help="show which published figures each device still lacks")
     gp.add_argument("--vendor", help="only devices whose vendor contains this text")
+
+    sub.add_parser("prices", help="dated public prices (launch, orders, contracts) with their kind")
 
     i = sub.add_parser("info", help="show one device")
     i.add_argument("device")
@@ -91,6 +93,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"error: {exc.args[0]}", file=sys.stderr)
             return 1
         print("y = published figure with a public source, - = not published")
+        return 0
+    if args.cmd == "prices":
+        print(price_table())
+        for kind, meaning in PRICE_KINDS.items():
+            print(f"{kind}: {meaning}")
         return 0
     if args.cmd == "info":
         print(get_device(args.device).summary())

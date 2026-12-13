@@ -2,6 +2,28 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.4] - 2026-12-13
+
+Prices get a date and a kind, and Pasqal is modelled as the analog machine it is.
+
+### Added
+- `devices.PricePoint`: one public price figure with amount, ISO currency, date, kind (`list`, `launch`,
+  `order`, `contract`, see `PRICE_KINDS`), what it covers, units and source; validated on creation.
+- `Device.prices`, `Device.list_price()` (newest current list price, `None` when quoted on request) and
+  `Device.price_history()`; `devices.price_table()` and the `ezeos prices` command.
+- `Device.non_gate_model` and `Device.programming_model()` (`gate`, `annealing` or `analog`).
+- `tests/test_prices.py`.
+
+### Changed
+- Rigetti Novera: "starting at USD 900,000" is now the launch price of 2023-12-06 (Rigetti release), not a
+  current price; the 2025-09-30 orders for two 9-qubit systems (about USD 5.7M, no per-unit price) are
+  stored as an `order` point.
+- Pasqal: `pasqal_orion` is now Orion Gamma (140 qubits; up to 200 per Pasqal's QPU docs), analog mode
+  only. The unsourced "EUR 12.99M" is replaced by the EuroQCS-Italy procurement contract of EUR 13M
+  (EuroHPC JU, 2025-03-27). The transpiler now tells analog devices apart from annealers in its error.
+- Figures verified in grok-research (Verificador, PR #90 §3 and PR #94 §1) and re-read by Claude at the
+  primary sources on 2026-12-13.
+
 ## [0.4.3] - 2026-12-12
 
 IQM Radiance 54 gets a coupling map with a source instead of an assumed 6×9 grid.
