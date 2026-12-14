@@ -101,6 +101,22 @@ the 30 pairs of `IQMFakeGarnet` (iqm-client 37.1.1, `iqm/qiskit_iqm/fake_backend
 2026-12-11), a square lattice cut to a diamond, every qubit with 2 to 4 neighbours. The 4×5 grid used before
 had 31 couplers. That Radiance 20 shares Garnet's layout is an inference: no IQM page says so.
 
+## Published system benchmarks (`ezeos benchmarks`)
+
+Since 0.4.5 a device can carry the system benchmarks its vendor publishes, each as a `Benchmark` with the
+metric, value, basis (`measured` on a real run or `typical` spec value, `>=` when the source says so), the
+date of the source page and its link. EZE OS checks that each figure fits the entry: quantum volume `2**n`
+needs `n` qubits, Q-score and GHZ size cannot exceed the qubit count, and the best two-qubit fidelity cannot
+be below the median. Nothing is derived; a metric the vendor does not publish is simply absent.
+
+From the [IQM Radiance page](https://iqm.tech/products/iqm-radiance/) (modified 2026-06-18, read 2026-12-14):
+
+| Device | Quantum volume | CLOPS | Q-score | GHZ (fidelity > 0.5) | Best 2q | Basis |
+|---|---|---|---|---|---|---|
+| IQM Radiance 20 | 32 | 2600 | 11 | 20 qubits | 99.8 % | measured (FAQ) |
+| IQM Radiance 54 | 64 | 2550 | 24 | 30 qubits | 99.85 % | measured |
+| IQM Radiance 150 | >= 32 | CLOPS_v >= 2600 | >= 15 | 20 qubits | not published | typical spec |
+
 ## Coupling map of IQM Radiance 54
 
 The Radiance 54 layout is not published either; IQM's page only says "square lattice with tunable couplers".

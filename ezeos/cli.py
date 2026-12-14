@@ -8,7 +8,7 @@ from typing import List, Optional
 
 from . import __version__
 from . import algorithms as A
-from .devices import PRICE_KINDS, gaps_table, get as get_device, price_table, table
+from .devices import BENCHMARK_METRICS, PRICE_KINDS, benchmark_table, gaps_table, get as get_device, price_table, table
 from .kernel import Job, Kernel
 from .qasm import from_qasm2, to_qasm3
 from .transpile import transpile
@@ -47,6 +47,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     gp.add_argument("--vendor", help="only devices whose vendor contains this text")
 
     sub.add_parser("prices", help="dated public prices (launch, orders, contracts) with their kind")
+
+    sub.add_parser("benchmarks", help="published system benchmarks (quantum volume, CLOPS, Q-score, GHZ)")
 
     i = sub.add_parser("info", help="show one device")
     i.add_argument("device")
@@ -98,6 +100,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(price_table())
         for kind, meaning in PRICE_KINDS.items():
             print(f"{kind}: {meaning}")
+        return 0
+    if args.cmd == "benchmarks":
+        print(benchmark_table())
+        for metric, meaning in BENCHMARK_METRICS.items():
+            print(f"{metric}: {meaning}")
         return 0
     if args.cmd == "info":
         print(get_device(args.device).summary())

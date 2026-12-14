@@ -29,7 +29,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Circuits | `ezeos.circuit` | Fluent circuit API, depth, layers, inverse, ASCII drawing |
 | Simulator | `ezeos.simulator` | Pure-Python state-vector simulator (up to 22 qubits), noise from device fidelities |
 | Stabilizer | `ezeos.stabilizer` | Clifford tableau simulator (Aaronson-Gottesman) for thousands of qubits, with Pauli and readout noise |
-| Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, dated prices with their kind (`ezeos prices`), source |
+| Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, dated prices with their kind (`ezeos prices`), published system benchmarks (`ezeos benchmarks`), source |
 | Calibration | `ezeos.calibration` | Reads IBM BackendProperties snapshots (no Qiskit needed), medians per figure, applies them to a device |
 | Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
@@ -67,6 +67,7 @@ print(report)                                          # PRX + CZ on IQM's star 
 ```bash
 ezeos devices                                   # chips you can buy, with prices and sources
 ezeos gaps --vendor iqm                         # which published figures each chip still lacks
+ezeos benchmarks                                # quantum volume, CLOPS, Q-score, GHZ size as published
 ezeos run grover:101 --device rigetti_novera --noisy
 ezeos transpile ghz:4 --device quantware_soprano_d5 --qasm3 > ghz.qasm
 ezeos anneal 0-1,1-2,2-3,3-0                    # MaxCut as a D-Wave style QUBO

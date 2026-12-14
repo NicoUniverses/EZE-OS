@@ -250,6 +250,62 @@ class PricePoint:
         return f"{prefix}{amount}{units} ({self.kind}, {self.date})"
 
 
+# Published system-level benchmarks. Each metric is stored only as the vendor states it; nothing is
+# derived or estimated. "measured" figures come from a run on a real device, "typical" ones from a
+# spec sheet that a delivered system is expected to reach.
+BENCHMARK_METRICS: Dict[str, str] = {
+    "quantum_volume": "quantum volume, 2**n for the widest n x n square circuits passed",
+    "clops": "circuit layer operations per second",
+    "clops_v": "CLOPS_v as named by the vendor (variant of CLOPS)",
+    "q_score": "Q-score, size of the largest max-cut problem solved above threshold",
+    "ghz_qubits": "qubits in a GHZ state prepared with fidelity above 0.5",
+    "fidelity_2q_max": "best two-qubit gate fidelity on the device",
+}
+BENCHMARK_BASES = ("measured", "typical")
+
+
+@dataclass(frozen=True)
+class Benchmark:
+    """One published system benchmark, with the date of the page it was read from."""
+    metric: str               # one of BENCHMARK_METRICS
+    value: float
+    basis: str                # "measured" or "typical"
+    as_of: str                # date of the source page, ISO "YYYY-MM-DD"
+    source: str
+    at_least: bool = False    # the source says ">=" (typical spec values)
+
+    def __post_init__(self):
+        if self.metric not in BENCHMARK_METRICS:
+            raise ValueError(f"unknown benchmark metric '{self.metric}'")
+        if self.basis not in BENCHMARK_BASES:
+            raise ValueError(f"benchmark basis must be one of {BENCHMARK_BASES}, got '{self.basis}'")
+        if self.value <= 0:
+            raise ValueError("a benchmark value must be positive")
+        if self.metric == "fidelity_2q_max" and self.value > 1:
+            raise ValueError("a fidelity is at most 1")
+        if self.metric == "quantum_volume" and self.qv_width() is None:
+            raise ValueError(f"quantum volume must be a power of two, got {self.value}")
+        y, m, d = (int(x) for x in self.as_of.split("-"))
+        if not (1 <= m <= 12 and 1 <= d <= 31 and y >= 1990):
+            raise ValueError(f"bad date '{self.as_of}'")
+
+    def qv_width(self) -> Optional[int]:
+        """``n`` for a quantum volume of ``2**n``; None for other metrics or a non-power of two."""
+        if self.metric != "quantum_volume":
+            return None
+        v = int(self.value)
+        if v != self.value or v < 2 or v & (v - 1):
+            return None
+        return v.bit_length() - 1
+
+    def label(self) -> str:
+        if self.metric == "fidelity_2q_max":
+            shown = f"{self.value * 100:g} %"
+        else:
+            shown = f"{self.value:g}"
+        return f"{'>= ' if self.at_least else ''}{shown} ({self.basis}, {self.as_of})"
+
+
 @dataclass(frozen=True)
 class Device:
     key: str
@@ -285,6 +341,8 @@ class Device:
     prices: Tuple[PricePoint, ...] = ()
     # how the machine is programmed when it is not a gate-model device: "annealing" or "analog"
     non_gate_model: Optional[str] = None
+    # published system benchmarks (quantum volume, CLOPS, Q-score, ...); empty when none
+    benchmarks: Tuple[Benchmark, ...] = ()
     aliases: Tuple[str, ...] = field(default_factory=tuple)
 
     def programming_model(self) -> str:
@@ -301,6 +359,36 @@ class Device:
     def price_history(self) -> List[PricePoint]:
         """All price figures sorted by date, oldest first."""
         return sorted(self.prices, key=lambda p: p.date)
+
+    def benchmark(self, metric: str) -> Optional[Benchmark]:
+        """The published figure for ``metric``, or None when the vendor gives none."""
+        if metric not in BENCHMARK_METRICS:
+            raise KeyError(f"unknown benchmark metric '{metric}'")
+        for b in self.benchmarks:
+            if b.metric == metric:
+                return b
+        return None
+
+    def benchmark_problems(self) -> List[str]:
+        """Checks that a published benchmark fits the rest of the entry; empty when all agree.
+
+        Quantum volume 2**n needs n <= qubits, Q-score and GHZ size cannot exceed the qubit count,
+        the best 2q fidelity cannot be below the median one, and each metric appears once."""
+        problems = []
+        metrics = [b.metric for b in self.benchmarks]
+        for m in sorted({m for m in metrics if metrics.count(m) > 1}):
+            problems.append(f"{m} listed twice")
+        qv = self.benchmark("quantum_volume")
+        if qv is not None and qv.qv_width() > self.qubits:
+            problems.append(f"quantum volume {qv.value:g} needs {qv.qv_width()} qubits, device has {self.qubits}")
+        for m in ("q_score", "ghz_qubits"):
+            b = self.benchmark(m)
+            if b is not None and b.value > self.qubits:
+                problems.append(f"{m} {b.value:g} exceeds {self.qubits} qubits")
+        best = self.benchmark("fidelity_2q_max")
+        if best is not None and self.fidelity_2q is not None and best.value < self.fidelity_2q:
+            problems.append("fidelity_2q_max is below the median fidelity_2q")
+        return problems
 
     def coupling_map(self) -> List[Edge]:
         return self.topology()
@@ -529,10 +617,37 @@ _add(Device(
 # architecture (iqm_aphrodite(), IQMFakeAphrodite in iqm-client) instead of an assumed 6x9 grid (93); that
 # Radiance 54 has the Aphrodite layout is also an inference, not confirmed by IQM.
 IQM_RADIANCE_SOURCE = "https://iqm.tech/products/iqm-radiance/"
+# Benchmarks on the same page (modified 2026-06-18, read 2026-12-14; Radiance 54 figures also checked by
+# the EZE OS verifier in grok-research PR #94 section 3). Radiance 20 FAQ, "the latest benchmarks measured
+# on the 20-qubit quantum computer": max CZ 99.8 %, Quantum Volume 2^5 = 32, CLOPS 2600, 20-qubit GHZ with
+# fidelity > 0.5, Q-score 11. Radiance 54 "Benchmarking results": 30-qubit GHZ with fidelity > 0.5,
+# "Quantum volume of 64", "CLOPS ... of 2550", "Q-score of 24", maximum two-qubit fidelity "up to 99.85%".
+# Radiance 150 technical specifications, "Typical": GHZ 20, quantum volume >= 32, Q-score >= 15,
+# CLOPS_v >= 2600 (spec values, not a measured run).
+_IQM_PAGE_DATE = "2026-06-18"
+
+
+def _iqm_bench(basis: str, **values) -> Tuple[Benchmark, ...]:
+    out = []
+    for metric, value in values.items():
+        at_least = isinstance(value, tuple)
+        out.append(Benchmark(metric, value[0] if at_least else value, basis, _IQM_PAGE_DATE,
+                             IQM_RADIANCE_SOURCE, at_least=at_least))
+    return tuple(out)
+
+
+_RADIANCE_20_BENCH = _iqm_bench("measured", quantum_volume=32, clops=2600, q_score=11, ghz_qubits=20,
+                                fidelity_2q_max=0.998)
+_RADIANCE_54_BENCH = _iqm_bench("measured", quantum_volume=64, clops=2550, q_score=24, ghz_qubits=30,
+                                fidelity_2q_max=0.9985)
+# a one-element tuple marks a ">=" typical value
+_RADIANCE_150_BENCH = _iqm_bench("typical", ghz_qubits=20, quantum_volume=(32,), q_score=(15,),
+                                 clops_v=(2600,))
 _add(Device(
     key="iqm_radiance_20", vendor="IQM Quantum Computers", model="IQM Radiance 20", qubits=20,
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=iqm_garnet, purchase="Full system, sales quote (no public price)",
+    benchmarks=_RADIANCE_20_BENCH,
     source=IQM_RADIANCE_SOURCE, sdk="iqm-client / Qiskit-on-IQM", fidelity_2q=0.9951,
     notes="2q: median CZ over 30 pairs (IQM FAQ); coupling map of IQM Garnet (IQMFakeGarnet in "
           "iqm-client, 30 pairs) - inference, IQM does not confirm Radiance 20 uses the Garnet layout",
@@ -541,6 +656,7 @@ _add(Device(
     key="iqm_radiance_54", vendor="IQM Quantum Computers", model="IQM Radiance 54", qubits=54,
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=iqm_aphrodite, purchase="Full system, sales quote (no public price)",
+    benchmarks=_RADIANCE_54_BENCH,
     source=IQM_RADIANCE_SOURCE, sdk="iqm-client / Qiskit-on-IQM", fidelity_2q=0.995,
     notes="square lattice with tunable couplers; 2q: published median CZ; coupling map of IQM's "
           "Aphrodite architecture (IQMFakeAphrodite in iqm-client 37.1.1, fake_aphrodite.py, 90 pairs) - "
@@ -551,6 +667,7 @@ _add(Device(
     key="iqm_radiance_150", vendor="IQM Quantum Computers", model="IQM Radiance 150", qubits=150,
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=lambda: grid(10, 15), purchase="Full system, sales quote (no public price); delivery from 6 months",
+    benchmarks=_RADIANCE_150_BENCH,
     source=IQM_RADIANCE_SOURCE, sdk="iqm-client / Qiskit-on-IQM",
     fidelity_1q=0.999, fidelity_2q=0.993, fidelity_readout=0.97,
     gate_time_1q_ns=40.0, gate_time_2q_ns=60.0,
@@ -816,5 +933,18 @@ def price_table() -> str:
         rows.append((d.key, p.date, p.kind, amount, str(p.units), p.covers))
     if len(rows) == 1:
         raise KeyError("no device in the catalog has a published price")
+    widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
+    return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows)
+
+
+def benchmark_table() -> str:
+    """Plain-text table of every published system benchmark, grouped by device."""
+    rows = [("KEY", "METRIC", "VALUE", "BASIS", "AS OF")]
+    for d in unique():
+        for b in sorted(d.benchmarks, key=lambda b: list(BENCHMARK_METRICS).index(b.metric)):
+            value = b.label().split(" (")[0]
+            rows.append((d.key, b.metric, value, b.basis, b.as_of))
+    if len(rows) == 1:
+        raise KeyError("no device in the catalog has a published benchmark")
     widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
     return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows)

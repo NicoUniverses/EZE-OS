@@ -2,6 +2,26 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.5] - 2026-12-14
+
+The catalog stores the system benchmarks vendors publish, starting with IQM Radiance.
+
+### Added
+- `devices.Benchmark`: one published system benchmark with metric (`quantum_volume`, `clops`, `clops_v`,
+  `q_score`, `ghz_qubits`, `fidelity_2q_max`, see `BENCHMARK_METRICS`), value, basis (`measured` or
+  `typical`), page date, source and an `at_least` flag for ">=" spec values; validated on creation
+  (quantum volume must be a power of two, fidelities at most 1). `Benchmark.qv_width()` gives `n` for
+  a quantum volume of `2**n`.
+- `Device.benchmarks`, `Device.benchmark(metric)` and `Device.benchmark_problems()` (quantum volume
+  width, Q-score and GHZ size within the qubit count, best 2q fidelity not below the median, no
+  duplicates); `devices.benchmark_table()` and the `ezeos benchmarks` command.
+- IQM Radiance 20 (QV 32, CLOPS 2600, Q-score 11, 20-qubit GHZ, best CZ 99.8 %), Radiance 54 (QV 64,
+  CLOPS 2550, Q-score 24, 30-qubit GHZ, best CZ 99.85 %) and Radiance 150 typical specs (QV >= 32,
+  CLOPS_v >= 2600, Q-score >= 15, 20-qubit GHZ), from https://iqm.tech/products/iqm-radiance/
+  (modified 2026-06-18, read 2026-12-14). The Radiance 54 figures were verified in grok-research
+  (Verificador, PR #94 section 3).
+- `tests/test_benchmarks.py`.
+
 ## [0.4.4] - 2026-12-13
 
 Prices get a date and a kind, and Pasqal is modelled as the analog machine it is.

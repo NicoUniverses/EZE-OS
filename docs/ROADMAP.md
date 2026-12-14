@@ -30,6 +30,7 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] IBM Heron r3 (`ibm_heron_r3`, cloud): same coupling map and natives as r2 per the qiskit-ibm-runtime 0.52.1 fake backends; the difference is calibration, loaded with the new `ezeos.calibration` reader (0.3.11)
 - [x] IQM Halocene 150 (`iqm_halocene_150`, on-prem QEC line, available end of 2026): square lattice with tunable couplers and PRX + CZ from IQM's product page; the 2q target of 99.7 % is not stored as a fidelity (0.3.12)
 - [x] Dated prices: `PricePoint` (amount, currency, date, kind list/launch/order/contract, source), `ezeos prices`; Novera launch price USD 900,000 (2023-12-06) and the 2025 order for two systems; Pasqal Orion Gamma analog-only with the EUR 13M EuroQCS-Italy contract (0.4.4)
+- [x] Published system benchmarks: `Benchmark` (quantum volume, CLOPS, CLOPS_v, Q-score, GHZ size, best 2q fidelity; measured or typical), `Device.benchmark_problems()`, `ezeos benchmarks`; IQM Radiance 20 / 54 / 150 from IQM's product page (0.4.5)
 - [x] IonQ Tempo (`ionq_tempo`, on-prem, 100 qubits all-to-all, H2 2027): targets not stored as fidelities, natives not published, so `Device.natives_published()` keeps it out of transpilation and kernel scheduling; Nighthawk natives cited from arXiv:2609.28657v3 instead of assumed (0.4.1)
 
 ## 0.4.x: coupling maps with a source
