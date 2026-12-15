@@ -31,7 +31,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Stabilizer | `ezeos.stabilizer` | Clifford tableau simulator (Aaronson-Gottesman) for thousands of qubits, with Pauli and readout noise |
 | Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, dated prices with their kind (`ezeos prices`), published system benchmarks (`ezeos benchmarks`), source |
 | Calibration | `ezeos.calibration` | Reads IBM BackendProperties snapshots (no Qiskit needed), medians per figure, applies them to a device |
-| Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit |
+| Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit, T1/T2 idle decay (`ezeos timing`) |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
 | Backends | `ezeos.backends` | Adapters for IBM, Amazon Braket, IQM, IonQ, Quantinuum, and OpenQASM 3 export |
 | Kernel | `ezeos.kernel` | Jobs, priority scheduler, device resource manager, audit log |
@@ -68,6 +68,7 @@ print(report)                                          # PRX + CZ on IQM's star 
 ezeos devices                                   # chips you can buy, with prices and sources
 ezeos gaps --vendor iqm                         # which published figures each chip still lacks
 ezeos benchmarks                                # quantum volume, CLOPS, Q-score, GHZ size as published
+ezeos timing ghz:3 --device cepheus --virtual rz  # wall time and idle T1/T2 decay per qubit
 ezeos run grover:101 --device rigetti_novera --noisy
 ezeos transpile ghz:4 --device quantware_soprano_d5 --qasm3 > ghz.qasm
 ezeos anneal 0-1,1-2,2-3,3-0                    # MaxCut as a D-Wave style QUBO
@@ -97,7 +98,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 |---|---|---|---|---|
 | QuantWare | Soprano-D5, Contralto-D21, Tenor-D64 | 5 / 21 / 64 | superconducting; Soprano-D and Contralto-D 1q 99.9 %, 2q 99.7 % (reference setup); price on request | OpenQASM 3 for your control stack |
 | Rigetti | Novera QPU | 9 | superconducting; natives RX (±π/2, ±π), RZ, CZ (no iSWAP); T1 32 µs, T2 26 µs | OpenQASM 3 export (checked with `rigetti_check`) |
-| Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ; T1 25 µs, T2 10 µs | Amazon Braket |
+| Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ; 1q 40 ns, CZ 60 ns; T1 25 µs, T2 10 µs | Amazon Braket; on-premises 9–108 qubits on request |
 | IQM | Spark, Radiance 20, Radiance 54, Radiance 150, Halocene 150 | 5 / 20 / 54 / 150 / 150 | superconducting; natives PRX, CZ; Halocene is the on-prem error-correction line (end of 2026) | iqm-client |
 | IBM | Quantum System Two (Heron r2), Heron r3 (cloud), Nighthawk (cloud) | 156 / 156 / 120 | superconducting; Heron r2 and r3 on the real heavy-hex map (176 couplers) with IBM calibration medians (`ezeos.calibration`), Nighthawk on a 10×12 square lattice (natives CZ + SX, X, RZ per arXiv:2609.28657v3) | Qiskit Runtime |
 | IonQ | Forte Enterprise, Tempo | 36 / 100 | trapped ion; Forte 2q 99.6 %; Tempo on-prem from H2 2027, 100 qubits and 99.9 % are targets, natives not published | native JSON API (Forte) |

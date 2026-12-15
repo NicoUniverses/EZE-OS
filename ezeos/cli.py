@@ -58,6 +58,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     t.add_argument("--device", default="ezeos_sim")
     t.add_argument("--qasm3", action="store_true", help="print the native OpenQASM 3")
 
+    tm = sub.add_parser("timing", help="wall time, idle time and T1/T2 decay of a program on a device")
+    tm.add_argument("program", help="file.qasm or built-in, e.g. ghz:4")
+    tm.add_argument("--device", required=True)
+    tm.add_argument("--virtual", default="", help="comma-separated zero-time gates, e.g. rz")
+    tm.add_argument("--readout-ns", type=float, help="override the device's readout time")
+
     r = sub.add_parser("run", help="run a program through the EZE OS kernel")
     r.add_argument("program")
     r.add_argument("--device", default="ezeos_sim")
@@ -118,6 +124,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(report)
         if args.qasm3:
             print(to_qasm3(native))
+        return 0
+    if args.cmd == "timing":
+        from .timing import timing_report
+        dev = get_device(args.device)
+        native, _ = transpile(_load(args.program), dev)
+        virtual = tuple(v for v in args.virtual.split(",") if v)
+        try:
+            print(timing_report(native, dev, virtual, args.readout_ns))
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         return 0
     if args.cmd == "run":
         circ = _load(args.program)

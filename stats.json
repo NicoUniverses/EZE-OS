@@ -1,8 +1,8 @@
 {
-  "version": "0.4.5",
-  "lines": 9639,
-  "tests": 419,
-  "wheel": "https://github.com/NicoUniverses/EZE-OS/releases/download/v0.4.5/ezeos-0.4.5-py3-none-any.whl",
-  "sdist": "https://github.com/NicoUniverses/EZE-OS/releases/download/v0.4.5/ezeos-0.4.5.tar.gz",
-  "release": "https://github.com/NicoUniverses/EZE-OS/releases/tag/v0.4.5"
+  "version": "0.4.6",
+  "lines": 9816,
+  "tests": 427,
+  "wheel": "https://github.com/NicoUniverses/EZE-OS/releases/download/v0.4.6/ezeos-0.4.6-py3-none-any.whl",
+  "sdist": "https://github.com/NicoUniverses/EZE-OS/releases/download/v0.4.6/ezeos-0.4.6.tar.gz",
+  "release": "https://github.com/NicoUniverses/EZE-OS/releases/tag/v0.4.6"
 }

@@ -2,6 +2,23 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.6] - 2026-12-15
+
+Rigetti Cepheus-1-108Q gets its gate times, and any timed device gets a per-qubit timing report.
+
+### Added
+- `timing.timing_report(circuit, device, virtual, readout_ns)`: wall time, then busy and idle time per
+  active qubit and, when T1/T2 are published, the idle relaxation (`gamma`, `coherence`).
+- `timing.active_qubits(schedule)` and the `ezeos timing PROGRAM --device D [--virtual rz]
+  [--readout-ns N]` command (transpiles, schedules and prints the report).
+- `tests/test_cepheus_timing.py`.
+
+### Changed
+- Rigetti Cepheus-1-108Q: 1q 40 ns and 2q 60 ns from the Cepheus spec sheet of April 2026 (grok-research
+  PR #95, confirmed by the Verificador on 2026-12-13); the 60 ns matches Rigetti's "~60 ns" of 2026-04-07.
+  Purchase text now says Rigetti also "sells on-premises 9-108 qubit quantum computing systems"
+  (same release, read 2026-12-15). Cepheus is now in `timing.timed_devices()`.
+
 ## [0.4.5] - 2026-12-14
 
 The catalog stores the system benchmarks vendors publish, starting with IQM Radiance.

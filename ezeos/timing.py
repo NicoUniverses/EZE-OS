@@ -174,3 +174,44 @@ def coherent_devices(devices: Optional[Iterable[Device]] = None) -> List[Device]
 
     pool = list(devices) if devices is not None else unique()
     return [d for d in pool if d.has_coherence()]
+
+
+def active_qubits(sched: Schedule) -> List[int]:
+    """Qubits touched by at least one non-barrier instruction, in ascending order."""
+    used = set()
+    for s in sched.slots:
+        if s.instruction.name != "barrier":
+            used.update(s.instruction.qubits)
+    return sorted(used)
+
+
+def timing_report(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
+                  readout_ns: Optional[float] = None) -> str:
+    """Plain-text timing report of a native circuit on ``device``.
+
+    One header line with the wall time, then one row per active qubit with its busy and
+    idle time in ns and, when the vendor publishes T1/T2, the idle relaxation
+    ``gamma = 1 - exp(-t/T1)`` and ``coherence = exp(-t/T2)`` from :func:`idle_relaxation`.
+    Idle time runs until the end of the circuit (every qubit is read out at the end).
+    """
+    sched = schedule(circuit, device, virtual, readout_ns)
+    virt = ", ".join(sorted(set(virtual))) or "none"
+    lines = [f"{device.model}: {sched.duration:.1f} ns wall time, "
+             f"1q {device.gate_time_1q_ns:g} ns, 2q {device.gate_time_2q_ns:g} ns, "
+             f"readout {_readout(device, readout_ns):g} ns, virtual gates: {virt}"]
+    relax = idle_relaxation(sched, device) if device.has_coherence() else None
+    head = f"{'qubit':>5} {'busy ns':>9} {'idle ns':>9}"
+    if relax is not None:
+        head += f" {'gamma':>9} {'coherence':>9}"
+        lines.append(f"T1 {device.t1_us:g} us, T2 {device.t2_us:g} us")
+    lines.append(head)
+    busy, idle = sched.busy(), sched.idle()
+    for q in active_qubits(sched):
+        row = f"{q:>5} {busy[q]:>9.1f} {idle[q]:>9.1f}"
+        if relax is not None:
+            gamma, coh = relax[q]
+            row += f" {gamma:>9.5f} {coh:>9.5f}"
+        lines.append(row)
+    if relax is None:
+        lines.append("T1/T2 not published: no idle relaxation")
+    return "\n".join(lines)

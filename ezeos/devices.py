@@ -553,7 +553,10 @@ _add(Device(
     # 3x4 array of 3x3 chiplets, up to four nearest neighbours per qubit (AWS blog, 2026-06-01);
     # modeled as a 9x12 square lattice; live calibrations may disable individual couplers
     topology=lambda: grid(9, 12),
-    purchase="Cloud access through Amazon Braket (general availability 2026-04-07); no public price",
+    # Rigetti, 2026-04-07 (read 2026-12-15): "Rigetti sells on-premises 9-108 qubit quantum
+    # computing systems"; the 108-qubit system runs at "a gate speed of ~60 ns".
+    purchase="Cloud access through Amazon Braket (general availability 2026-04-07); Rigetti also "
+             "sells on-premises 9-108 qubit systems on request; no public price",
     source="https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07",
     sdk="Amazon Braket (OpenQASM 3) / pyQuil",
     # Rigetti, 2026-04-07: "99.9% median single-gate fidelity" (read 2026-11-30).
@@ -563,7 +566,10 @@ _add(Device(
     # T1 25 µs / T2 10 µs (T2 kind not stated): Rigetti Cepheus-1-108Q spec sheet, April 2026
     # (confirmed by the EZE OS verifier, 2026-12-05) and the Open Quantum Rigetti provider page,
     # https://www.openquantum.com/providers/rigetti (read 2026-12-06).
+    # Gate times 1q 40 ns / 2q 60 ns: Cepheus-1-108Q spec sheet, April 2026 (grok-research PR #95,
+    # confirmed by the EZE OS verifier 2026-12-13); the 60 ns matches Rigetti's "~60 ns" of 2026-04-07.
     fidelity_1q=0.999, fidelity_2q=0.995, t1_us=25.0, t2_us=10.0,
+    gate_time_1q_ns=40.0, gate_time_2q_ns=60.0,
     notes="RX only at +-pi/2 and +-pi; check circuits with rigetti_cepheus_check(). "
           "2q median over the full 108 qubits (99.6 % on an 80-qubit and 99.7 % on a "
           "50-qubit sublattice, Rigetti Q3 2026).",

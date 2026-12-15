@@ -132,8 +132,16 @@ CZ 120 ns are inputs of its noise model, not IQM specifications, so they are not
 gate durations and reports the wall time, busy time and idle time per qubit. Only devices with
 published typical times have them: IQM Radiance 150 (PRX 40 ns, CZ 60 ns) and IQM Spark (1q 20 ns,
 CZ 60 ns; [IQM Spark](https://iqm.tech/products/iqm-spark/), read 2026-12-03) and IBM Heron r2 / r3
-(SX 32 ns, CZ 68 ns, readout 2280 / 2200 ns; medians of IBM calibration snapshots, see above). Measurements
-take the `readout_ns` passed in, else `Device.readout_ns`, else 0.
+(SX 32 ns, CZ 68 ns, readout 2280 / 2200 ns; medians of IBM calibration snapshots, see above) and, since
+0.4.6, Rigetti Cepheus-1-108Q (1q 40 ns, CZ 60 ns; Cepheus spec sheet of April 2026, verified in
+grok-research PR #95 / Verificador 2026-12-13; the 60 ns matches the "~60 ns" of
+[Rigetti's release of 2026-04-07](https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07),
+read 2026-12-15). Measurements take the `readout_ns` passed in, else `Device.readout_ns`, else 0.
+
+`ezeos.timing.timing_report()` and the `ezeos timing PROGRAM --device D [--virtual rz] [--readout-ns N]`
+command transpile a program, schedule it and print the wall time and, for each qubit the circuit uses,
+busy time, idle time and (when T1/T2 are published) the idle relaxation. `--virtual` names gates that take
+no time, such as frame-change RZ; EZE OS does not assume it, the caller chooses.
 
 ## Coherence (T1 / T2)
 
