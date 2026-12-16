@@ -77,6 +77,22 @@ def grid_shapes(qubits: int, couplers: int) -> List[Tuple[int, int]]:
     return shapes
 
 
+def grid_without(rows: int, cols: int, missing) -> List[Edge]:
+    """``grid(rows, cols)`` minus the couplers in ``missing`` (pairs in either order).
+
+    For lattices published as a full grid with a few couplers switched off. Every missing pair
+    must be a coupler of the full grid, otherwise the description is wrong and ``ValueError`` is raised.
+    """
+    full = grid(rows, cols)
+    drop = set()
+    for a, b in missing:
+        edge = (min(a, b), max(a, b))
+        if edge not in full:
+            raise ValueError(f"({a}, {b}) is not a coupler of a {rows}x{cols} grid")
+        drop.add(edge)
+    return [e for e in full if e not in drop]
+
+
 def star(n: int) -> List[Edge]:
     """Qubit 0 in the centre (IQM Spark-like)."""
     return [(0, i) for i in range(1, n)]
@@ -200,6 +216,33 @@ def iqm_aphrodite() -> List[Edge]:
     93 couplers). Qubit ``k`` is IQM's ``QB{k+1}``; edges as in ``IQMFakeAphrodite``, in IQM's order.
     """
     return iqm_pairs(_APHRODITE_PAIRS_QB)
+
+
+# Rigetti Cepheus-1-108Q as Amazon Braket publishes it: ``connectivityGraph`` of the device
+# (https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-to-qpu.html), 193 pairs read by
+# Grok on 2026-12-13 (grok-research PR #96), checked by Claude and by the EZE OS verifier the same day
+# (0 differences). Rows of 9 qubits (0-8, 9-17, ...), 12 rows: the full 12x9 lattice has 195 couplers and
+# Braket lists all of them except the two of qubit 8, which has no coupler in that snapshot. The April
+# 2026 spec sheet says 216 couplers; the difference has no published explanation.
+_CEPHEUS_BRAKET_MISSING = ((7, 8), (8, 17))
+
+
+def cepheus_braket() -> List[Edge]:
+    """Coupling map of Rigetti Cepheus-1-108Q from Braket's ``connectivityGraph`` (193 couplers).
+
+    Qubit ``k`` is Braket's qubit ``k``. Qubit 8 has no coupler in the published graph, so it can only
+    hold single-qubit work; the transpiler keeps two-qubit gates on the connected 107 qubits.
+    """
+    return grid_without(12, 9, _CEPHEUS_BRAKET_MISSING)
+
+
+# IBM Nighthawk r1 (ibm_miami) as IBM ships it in qiskit-ibm-runtime 0.52.1 (PyPI wheel,
+# qiskit_ibm_runtime/fake_provider/backends/miami/conf_miami.json, read 2026-12-16): 436 directed edges,
+# that is 218 couplers, exactly ``grid(12, 10)`` (rows of 10 qubits). basis_gates there:
+# ["cz", "id", "rz", "sx", "x"].
+def nighthawk_r1() -> List[Edge]:
+    """Coupling map of IBM Nighthawk r1 (``ibm_miami``): 120 qubits in 12 rows of 10, 218 couplers."""
+    return grid(12, 10)
 
 
 # --------------------------------------------------------------------------
@@ -436,6 +479,38 @@ class Device:
             nb[b].append(a)
         return nb
 
+    def components(self) -> List[List[int]]:
+        """Groups of qubits joined by couplers, largest first (ties by lowest qubit).
+
+        A device with no coupling map (annealers, unpublished maps) gives one group per qubit.
+        """
+        nb = self.neighbors()
+        seen = set()
+        groups: List[List[int]] = []
+        for start in range(self.qubits):
+            if start in seen:
+                continue
+            seen.add(start)
+            group, todo = [], [start]
+            while todo:
+                q = todo.pop()
+                group.append(q)
+                for r in nb[q]:
+                    if r not in seen:
+                        seen.add(r)
+                        todo.append(r)
+            groups.append(sorted(group))
+        return sorted(groups, key=lambda g: (-len(g), g[0]))
+
+    def isolated_qubits(self) -> List[int]:
+        """Qubits without any coupler while the rest of the chip has couplers.
+
+        Empty for devices without a coupling map, where no qubit is singled out."""
+        nb = self.neighbors()
+        if not any(nb.values()):
+            return []
+        return [q for q in range(self.qubits) if not nb[q]]
+
     def is_connected(self, a: int, b: int) -> bool:
         return (a, b) in set(self.coupling_map()) or (b, a) in set(self.coupling_map())
 
@@ -551,8 +626,9 @@ _add(Device(
     technology="superconducting transmon, twelve 9-qubit chiplets, tunable couplers", form="cloud",
     native_gates=RIGETTI_CEPHEUS_NATIVE,
     # 3x4 array of 3x3 chiplets, up to four nearest neighbours per qubit (AWS blog, 2026-06-01);
-    # modeled as a 9x12 square lattice; live calibrations may disable individual couplers
-    topology=lambda: grid(9, 12),
+    # the map is Braket's connectivityGraph (cepheus_braket(), 193 couplers, qubit 8 without coupler);
+    # live calibrations may switch couplers on or off
+    topology=cepheus_braket,
     # Rigetti, 2026-04-07 (read 2026-12-15): "Rigetti sells on-premises 9-108 qubit quantum
     # computing systems"; the 108-qubit system runs at "a gate speed of ~60 ns".
     purchase="Cloud access through Amazon Braket (general availability 2026-04-07); Rigetti also "
@@ -572,29 +648,27 @@ _add(Device(
     gate_time_1q_ns=40.0, gate_time_2q_ns=60.0,
     notes="RX only at +-pi/2 and +-pi; check circuits with rigetti_cepheus_check(). "
           "2q median over the full 108 qubits (99.6 % on an 80-qubit and 99.7 % on a "
-          "50-qubit sublattice, Rigetti Q3 2026).",
+          "50-qubit sublattice, Rigetti Q3 2026). Coupling map: Braket connectivityGraph "
+          "(193 couplers; qubit 8 has none; the April 2026 spec sheet says 216).",
     aliases=("cepheus",),
 ))
 # IBM Quantum Nighthawk (first QPU: ibm_miami): "120 qubits, 218 couplers", square lattice, available
 # to Premium and Flex Plan users (IBM blog "What's new Q4 2025"); Nighthawk r2 "available now" on IBM
 # Quantum Platform, most qubits with four neighbours (IBM blog, 2026-08-31). Both read 2026-12-02.
-# grid_shapes(120, 218) == [(10, 12)], so the published counts fix a full 10x12 lattice.
-# IBM's Nighthawk pages do not list the native gates. Third-party source, arXiv:2609.28657v3 (dated
-# 2026-12-01, random-circuit sampling on ibm_phoenix, Nighthawk r2; read 2026-12-10): "The native gate
-# set consists of the two-qubit CZ gate together with one-qubit gates SX, X and RZ(θ)"; RX(θ) is also
-# exposed. That is IBM_NATIVE. The paper's medians "at the time of our runs" (CZ ~1.5e-3, SX ~2.1e-4,
-# readout ~6.5e-3) describe one device on one date, so they go into the notes, not the fidelity fields,
-# which stay None ("Heron-class" is IBM's only wording; noise models use PLANNING_FIDELITY).
+# Map and natives from IBM's own data for r1: conf_miami.json in qiskit-ibm-runtime 0.52.1 (see
+# nighthawk_r1()); basis cz, id, rz, sx, x, i.e. IBM_NATIVE plus the identity. Until 0.4.6 the natives
+# came from arXiv:2609.28657v3 (third party, ibm_phoenix) and the map was grid(10, 12) deduced with
+# grid_shapes(): same lattice, other qubit numbering. Fidelity fields stay None: IBM calls Nighthawk
+# "Heron-class" and publishes no median (noise models use PLANNING_FIDELITY).
 _add(Device(
     key="ibm_nighthawk", vendor="IBM", model="Quantum Nighthawk", qubits=120,
     technology="superconducting transmon, square lattice, 218 tunable couplers", form="cloud",
-    native_gates=IBM_NATIVE, topology=lambda: grid(10, 12),
+    native_gates=IBM_NATIVE, topology=nighthawk_r1,
     purchase="Cloud access through IBM Quantum Platform (Premium and Flex plans); no public price",
     source="https://www.ibm.com/quantum/blog/nighthawk-r2",
     sdk="Qiskit + qiskit-ibm-runtime",
-    notes="natives CZ + SX, X, RZ (RX also exposed) per arXiv:2609.28657v3 (third party, "
-          "ibm_phoenix, 2026-12-01); its medians CZ ~1.5e-3, SX ~2.1e-4, readout ~6.5e-3 are one "
-          "run, not an IBM figure, so no fidelity is stored; confirm with backend.target",
+    notes="map and natives (cz, rz, sx, x) of ibm_miami from conf_miami.json, qiskit-ibm-runtime "
+          "0.52.1; qubit k is IBM's qubit k; no IBM fidelity published, confirm with backend.target",
     aliases=("nighthawk", "ibm_miami"),
 ))
 

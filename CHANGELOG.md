@@ -2,6 +2,29 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.7] - 2026-12-16
+
+Rigetti Cepheus-1-108Q and IBM Nighthawk move from assumed lattices to the maps their vendors publish.
+
+### Added
+- `devices.grid_without(rows, cols, missing)`: a full grid minus named couplers (rejects pairs that are
+  not grid couplers).
+- `devices.cepheus_braket()`: the 193-pair `connectivityGraph` Amazon Braket publishes for Cepheus-1-108Q
+  (grok-research PR #96, verified by Claude and the Verificador on 2026-12-13): 12 rows of 9 qubits, the
+  12×9 lattice without the two couplers of qubit 8.
+- `devices.nighthawk_r1()`: `ibm_miami`'s map from `conf_miami.json` in qiskit-ibm-runtime 0.52.1
+  (12 rows of 10 qubits, 218 couplers, read from the PyPI wheel on 2026-12-16).
+- `Device.components()` and `Device.isolated_qubits()`; `ezeos info` prints couplers, the largest
+  connected region and isolated qubits.
+- `tests/test_published_maps.py`.
+
+### Changed
+- Cepheus uses `cepheus_braket()` instead of `grid(9, 12)`; qubit numbers now follow Braket.
+- Nighthawk uses `nighthawk_r1()` instead of `grid(10, 12)` (same lattice, IBM's numbering) and cites
+  IBM's `basis_gates` (`cz, id, rz, sx, x`) instead of arXiv:2609.28657v3.
+- `transpile.initial_layout` raises a clear `ValueError` when more qubits take part in multi-qubit gates
+  than the largest connected region of the device holds.
+
 ## [0.4.6] - 2026-12-15
 
 Rigetti Cepheus-1-108Q gets its gate times, and any timed device gets a per-qubit timing report.

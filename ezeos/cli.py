@@ -113,7 +113,13 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"{metric}: {meaning}")
         return 0
     if args.cmd == "info":
-        print(get_device(args.device).summary())
+        dev = get_device(args.device)
+        print(dev.summary())
+        if dev.coupling_map():
+            isolated = dev.isolated_qubits()
+            print(f"couplers: {len(dev.coupling_map())}, largest connected region: "
+                  f"{len(dev.components()[0])} qubits, isolated qubits: "
+                  f"{', '.join(map(str, isolated)) if isolated else 'none'}")
         return 0
     if args.cmd == "draw":
         print(_load(args.program).draw())

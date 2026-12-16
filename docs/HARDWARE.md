@@ -48,12 +48,20 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | IBM | Heron r3 (`ibm_boston`; also `ibm_pittsburgh`, `ibm_aachen`) | 156 | superconducting, same 176-coupler heavy-hex map and natives as Heron r2; medians of the `ibm_boston` calibration of 2026-04-17: 1q (SX) 99.986 %, CZ 99.873 %, readout 99.487 %, T1 292 µs, T2 353 µs | IBM Quantum Platform; no public price | <https://quantum.cloud.ibm.com/docs/en/guides/processor-types>, `props_boston.json` in [qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/) (read 2026-12-07) |
 | AQT | IBEX Q1 | 12 | trapped ion (Ca+), fully connected; natives R, RZ, RXX; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18). AQT's purchasable rack is MARMOT | Amazon Braket; no public price | <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
 
-EZE OS models the Cepheus lattice as a 9×12 square grid (up to four neighbours per qubit, as AWS
-describes it); the live calibration can disable individual couplers.
+Since 0.4.7 the Cepheus map is the `connectivityGraph` Amazon Braket publishes for the device
+([Braket developer guide](https://docs.aws.amazon.com/braket/latest/developerguide/braket-submit-to-qpu.html);
+193 pairs read on 2026-12-13, grok-research PR #96, verified with 0 differences): 12 rows of 9 qubits, the full
+12×9 lattice minus the two couplers of qubit 8 (`devices.cepheus_braket()`). Qubit 8 has no coupler there, so
+`Device.isolated_qubits()` reports it and the transpiler keeps two-qubit gates on the other 107 qubits. The
+April 2026 spec sheet says 216 couplers; the difference has no published explanation. The live calibration
+can switch couplers on or off.
 
-IBM publishes only the counts for Nighthawk: 120 qubits and 218 couplers. `devices.grid_shapes(120, 218)`
-returns the only full square lattice with those counts, 10×12, which is the model EZE OS uses. IBM's
-Nighthawk pages do not list the native gates. A third-party paper run on `ibm_phoenix` (Nighthawk r2),
+Since 0.4.7 the Nighthawk map and natives come from IBM's own data for `ibm_miami` (Nighthawk r1):
+`conf_miami.json` in qiskit-ibm-runtime 0.52.1 (PyPI, read 2026-12-16) has 436 directed edges, i.e. 218
+couplers, exactly 12 rows of 10 qubits (`devices.nighthawk_r1()`, qubit numbers as IBM's), and basis gates
+`cz, id, rz, sx, x`. Until 0.4.6 EZE OS used the 10×12 lattice that `devices.grid_shapes(120, 218)` derives from
+the published counts (same lattice, other numbering) and the natives of the paper below. IBM's Nighthawk
+web pages do not list the native gates. A third-party paper run on `ibm_phoenix` (Nighthawk r2),
 [arXiv:2609.28657v3](https://arxiv.org/abs/2609.28657v3) (dated 2026-12-01, read 2026-12-10), states: "The
 native gate set consists of the two-qubit CZ gate together with one-qubit gates SX, X and RZ(θ)"; the device
 also exposes RX(θ). That is the IBM set EZE OS uses. The same paper reports, "at the time of our runs", a
@@ -164,7 +172,7 @@ time into the relaxation probability `1 - exp(-t/T1)` and the coherence factor `
 
 | Device family | Single-qubit | Two-qubit | Notes |
 |---|---|---|---|
-| IBM Heron r2 / r3, Nighthawk | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change). Nighthawk: CZ + SX, X, RZ per [arXiv:2609.28657v3](https://arxiv.org/abs/2609.28657v3) (third party, `ibm_phoenix`, 2026-12-01); RX(θ) also exposed |
+| IBM Heron r2 / r3, Nighthawk | `rz`, `sx`, `x` | `cz` | RZ is virtual (frame change). Nighthawk: `cz, id, rz, sx, x` in IBM's `conf_miami.json` ([qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/), read 2026-12-16); the same set per [arXiv:2609.28657v3](https://arxiv.org/abs/2609.28657v3) (third party, `ibm_phoenix`, 2026-12-01), which also mentions RX(θ) |
 | IQM | `prx` | `cz` | RZ synthesized from PRX. Radiance: "arbitrary X and Y rotations" and CZ native ([IQM Radiance](https://iqm.tech/products/iqm-radiance/), read 2026-12-01) |
 | Quantinuum Helios | `u1q` (TKET `PhasedX`), `rz` (virtual) | `zzmax` (ZZ() = exp(-iπ/4 Z⊗Z), TKET `ZZMax`), `rzz` (TKET `ZZPhase`) | CX uses the fixed-angle ZZ(); TKET angles are in units of π. Rxxyyzz (TK2) only on request ([Quantinuum docs](https://docs.quantinuum.com/systems/user_guide/hardware_user_guide/system_operation.html), read 2026-11-28) |
 | IonQ Forte | `gpi`, `gpi2` | `zz` (ZZ, angle in turns) | RZ tracked as a virtual frame; ZZ commutes with it. MS is Aria-only ([IonQ docs](https://docs.ionq.com/guides/getting-started-with-native-gates), read 2026-11-27) |

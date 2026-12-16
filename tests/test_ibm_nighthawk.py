@@ -31,7 +31,7 @@ def test_grid_couplers_matches_grid_edges():
 
 def test_grid_shapes():
     assert D.grid_shapes(120, 218) == [(10, 12)]       # Nighthawk: the counts fix the lattice
-    assert D.grid_shapes(108, 195) == [(9, 12)]        # the 9x12 model used for Cepheus
+    assert D.grid_shapes(108, 195) == [(9, 12)]        # Cepheus' full lattice (Braket lists 193 of 195)
     assert D.grid_shapes(150, 275) == [(10, 15)]       # the 10x15 model used for Radiance 150
     assert D.grid_shapes(16, 24) == [(4, 4)]
     assert D.grid_shapes(5, 4) == [(1, 5)]             # a line is a 1 x n lattice

@@ -83,10 +83,11 @@ def test_kernel_reports_a_job_pinned_to_tempo_as_failed():
     assert job.state.value == "failed" and "no native gate set" in job.error
 
 
-def test_nighthawk_natives_cite_the_paper_and_fidelities_stay_unpublished():
+def test_nighthawk_natives_cite_ibm_and_fidelities_stay_unpublished():
     dev = D.get("ibm_nighthawk")
     assert dev.native_gates == ("rz", "sx", "x", "cz")
-    assert "arXiv:2609.28657v3" in dev.notes and "third party" in dev.notes
+    # since 0.4.7 IBM's own conf_miami.json replaces the third-party paper of 0.4.1
+    assert "conf_miami.json" in dev.notes and "0.52.1" in dev.notes
     assert "assumed" not in dev.notes
-    # the paper's medians describe one run on one date: they are not stored as fidelities
+    # IBM publishes no Nighthawk median: nothing is stored as a fidelity
     assert (dev.fidelity_1q, dev.fidelity_2q, dev.fidelity_readout) == (None, None, None)

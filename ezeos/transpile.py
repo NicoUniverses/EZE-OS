@@ -294,6 +294,11 @@ def initial_layout(circuit: Circuit, device: Device) -> Layout:
         if ins.is_gate and len(ins.qubits) > 1:
             for q in ins.qubits:
                 weight[q] += 1
+    largest = len(device.components()[0])
+    interacting = sum(1 for w in weight if w)
+    if interacting > largest:
+        raise ValueError(f"{interacting} qubits take part in multi-qubit gates but the largest connected "
+                         f"region of {device.model} has {largest} qubits")
     order = sorted(range(n), key=lambda q: -weight[q])
     start = max(nb, key=lambda p: len(nb[p]))
     phys: List[int] = []

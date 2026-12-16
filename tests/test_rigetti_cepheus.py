@@ -66,7 +66,7 @@ def test_cepheus_catalog_entry():
     assert dev.qubits == 108 and dev.form == "cloud"
     nb = dev.neighbors()
     assert max(len(v) for v in nb.values()) == 4          # up to four nearest neighbours
-    assert all(nb[q] for q in range(108))                 # every qubit is coupled
+    assert [q for q in range(108) if not nb[q]] == [8]    # Braket's graph: qubit 8 has no coupler
     assert dev.fidelity_1q == pytest.approx(0.999)
     assert dev.fidelity_2q == pytest.approx(0.995)          # Rigetti Q3 2026, full 108 qubits
     assert "80-qubit" in dev.notes and "50-qubit" in dev.notes

@@ -36,7 +36,8 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 ## 0.4.x: coupling maps with a source
 - [x] IQM Radiance 20 on the Garnet map (`iqm_garnet()`, 30 pairs from `IQMFakeGarnet`; inference, marked in the notes) (0.4.2)
 - [x] IQM Radiance 54 on the Aphrodite map (`iqm_aphrodite()`, 90 pairs from `IQMFakeAphrodite`; inference, marked in the notes) (0.4.3)
-- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, Rigetti Cepheus (193 pairs from Braket's `connectivityGraph` verified in grok-research PR #96, to load), Nighthawk 10×12, SpinQ
+- [x] Rigetti Cepheus-1-108Q on Braket's `connectivityGraph` (`cepheus_braket()`, 193 pairs, qubit 8 without coupler; `Device.components()` / `isolated_qubits()` and a layout check for disconnected chips) and IBM Nighthawk on `ibm_miami`'s map and natives from `conf_miami.json` (`nighthawk_r1()`, qiskit-ibm-runtime 0.52.1) (0.4.7)
+- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, SpinQ; Nighthawk r2 (`ibm_phoenix`) once it ships in a qiskit-ibm-runtime release; Nighthawk calibration snapshot from `props_miami.json` (next)
 
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers

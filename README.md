@@ -98,9 +98,9 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 |---|---|---|---|---|
 | QuantWare | Soprano-D5, Contralto-D21, Tenor-D64 | 5 / 21 / 64 | superconducting; Soprano-D and Contralto-D 1q 99.9 %, 2q 99.7 % (reference setup); price on request | OpenQASM 3 for your control stack |
 | Rigetti | Novera QPU | 9 | superconducting; natives RX (±π/2, ±π), RZ, CZ (no iSWAP); T1 32 µs, T2 26 µs | OpenQASM 3 export (checked with `rigetti_check`) |
-| Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ; 1q 40 ns, CZ 60 ns; T1 25 µs, T2 10 µs | Amazon Braket; on-premises 9–108 qubits on request |
+| Rigetti | Cepheus-1-108Q (cloud) | 108 | superconducting; natives RX (±π/2, ±π), RZ, CZ; 1q 40 ns, CZ 60 ns; T1 25 µs, T2 10 µs; map: Braket `connectivityGraph` (193 couplers) | Amazon Braket; on-premises 9–108 qubits on request |
 | IQM | Spark, Radiance 20, Radiance 54, Radiance 150, Halocene 150 | 5 / 20 / 54 / 150 / 150 | superconducting; natives PRX, CZ; Halocene is the on-prem error-correction line (end of 2026) | iqm-client |
-| IBM | Quantum System Two (Heron r2), Heron r3 (cloud), Nighthawk (cloud) | 156 / 156 / 120 | superconducting; Heron r2 and r3 on the real heavy-hex map (176 couplers) with IBM calibration medians (`ezeos.calibration`), Nighthawk on a 10×12 square lattice (natives CZ + SX, X, RZ per arXiv:2609.28657v3) | Qiskit Runtime |
+| IBM | Quantum System Two (Heron r2), Heron r3 (cloud), Nighthawk (cloud) | 156 / 156 / 120 | superconducting; Heron r2 and r3 on the real heavy-hex map (176 couplers) with IBM calibration medians (`ezeos.calibration`), Nighthawk on `ibm_miami`'s map and natives (CZ + SX, X, RZ) from IBM's `conf_miami.json` | Qiskit Runtime |
 | IonQ | Forte Enterprise, Tempo | 36 / 100 | trapped ion; Forte 2q 99.6 %; Tempo on-prem from H2 2027, 100 qubits and 99.9 % are targets, natives not published | native JSON API (Forte) |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
 | AQT | MARMOT (on-prem), IBEX Q1 (cloud) | 20 / 12 | trapped ion; natives R, RZ, RXX; MARMOT T1 1.165 s | qiskit-aqt-provider (`aqt`) / Amazon Braket |
