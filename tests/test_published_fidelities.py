@@ -3,7 +3,8 @@
 References:
 - SpinQ: the Triangulum II page publishes only algorithm fidelities (Grover 0.83, Deutsch 0.88),
   no gate or readout fidelity (radar 2026-12-02 E7, confirmed by the Verificador 2026-12-03).
-- IBM Nighthawk: no published fidelity ("Heron-class"), https://www.ibm.com/quantum/blog/nighthawk-r2
+- IBM Nighthawk: no median in IBM's blogs ("Heron-class"); since 0.4.8 the catalog uses the medians of
+  IBM's ibm_miami calibration (props_miami.json, qiskit-ibm-runtime 0.52.1), see test_calibration.py
 - IQM Halocene product page, https://iqm.tech/products/iqm-halocene/ (read 2026-12-08):
   "150 qubits with tunable couplers", "Square lattice", arbitrary X/Y rotations and CZ native,
   secure on-premises deployment; launch release 2025-11-13: "commercially available by the end
@@ -30,7 +31,7 @@ def test_planning_values_are_the_documented_assumptions():
     assert list(D.PLANNING_FIDELITY) == ["fidelity_1q", "fidelity_2q", "fidelity_readout"]
 
 
-@pytest.mark.parametrize("key", ["spinq_triangulum", "spinq_gemini_mini", "ibm_nighthawk", "iqm_halocene_150", "ionq_tempo"])
+@pytest.mark.parametrize("key", ["spinq_triangulum", "spinq_gemini_mini", "iqm_halocene_150", "ionq_tempo"])
 def test_unpublished_fidelities_stay_none(key):
     dev = D.get(key)
     assert (dev.fidelity_1q, dev.fidelity_2q, dev.fidelity_readout) == (None, None, None)

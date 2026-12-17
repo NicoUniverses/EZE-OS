@@ -658,8 +658,12 @@ _add(Device(
 # Map and natives from IBM's own data for r1: conf_miami.json in qiskit-ibm-runtime 0.52.1 (see
 # nighthawk_r1()); basis cz, id, rz, sx, x, i.e. IBM_NATIVE plus the identity. Until 0.4.6 the natives
 # came from arXiv:2609.28657v3 (third party, ibm_phoenix) and the map was grid(10, 12) deduced with
-# grid_shapes(): same lattice, other qubit numbering. Fidelity fields stay None: IBM calls Nighthawk
-# "Heron-class" and publishes no median (noise models use PLANNING_FIDELITY).
+# grid_shapes(): same lattice, other qubit numbering. IBM's blogs give no Nighthawk median ("Heron-class");
+# until 0.4.7 the fidelity fields stayed None. Since 0.4.8 they are, as for Heron r2/r3, the medians of
+# IBM's own calibration of ibm_miami on 2026-04-17, props_miami.json in qiskit-ibm-runtime 0.52.1 (read
+# 2026-12-17 with ezeos.calibration): SX error 1.97e-4, CZ error 2.98e-3, readout error 1.79e-2,
+# T1 330.2 µs, T2 241.9 µs, SX 32 ns, CZ 138 ns, readout 2400 ns. That snapshot reports 7 of the 218
+# couplers with error 1 (failed); calibration.working_device() removes them for routing.
 _add(Device(
     key="ibm_nighthawk", vendor="IBM", model="Quantum Nighthawk", qubits=120,
     technology="superconducting transmon, square lattice, 218 tunable couplers", form="cloud",
@@ -667,8 +671,11 @@ _add(Device(
     purchase="Cloud access through IBM Quantum Platform (Premium and Flex plans); no public price",
     source="https://www.ibm.com/quantum/blog/nighthawk-r2",
     sdk="Qiskit + qiskit-ibm-runtime",
+    fidelity_1q=0.9998, fidelity_2q=0.99702, fidelity_readout=0.98212,
+    t1_us=330.0, t2_us=242.0, gate_time_1q_ns=32.0, gate_time_2q_ns=138.0, readout_ns=2400.0,
     notes="map and natives (cz, rz, sx, x) of ibm_miami from conf_miami.json, qiskit-ibm-runtime "
-          "0.52.1; qubit k is IBM's qubit k; no IBM fidelity published, confirm with backend.target",
+          "0.52.1; qubit k is IBM's qubit k; figures are medians of one ibm_miami calibration "
+          "(props_miami.json, 2026-04-17), live values come from backend.properties()",
     aliases=("nighthawk", "ibm_miami"),
 ))
 

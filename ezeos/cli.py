@@ -79,6 +79,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     st.add_argument("--seed", type=int)
     st.add_argument("--stabilizers", action="store_true", help="print the final stabilizer generators")
 
+    cb = sub.add_parser("calibration", help="summarise an IBM calibration file (props_<name>.json)")
+    cb.add_argument("file", help="BackendProperties JSON, e.g. props_miami.json")
+    cb.add_argument("--device", help="also show the device's couplers left after the failed ones")
+
     d = sub.add_parser("draw", help="ASCII drawing of a program")
     d.add_argument("program")
 
@@ -120,6 +124,20 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"couplers: {len(dev.coupling_map())}, largest connected region: "
                   f"{len(dev.components()[0])} qubits, isolated qubits: "
                   f"{', '.join(map(str, isolated)) if isolated else 'none'}")
+        return 0
+    if args.cmd == "calibration":
+        from . import calibration as C
+        cal = C.load(args.file)
+        print(C.report(cal))
+        if args.device:
+            dev = get_device(args.device)
+            try:
+                work = C.working_device(dev, cal)
+            except ValueError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 1
+            print(f"{dev.key}: {len(work.coupling_map())} of {len(dev.coupling_map())} couplers usable, "
+                  f"largest connected region {len(work.components()[0])} qubits")
         return 0
     if args.cmd == "draw":
         print(_load(args.program).draw())

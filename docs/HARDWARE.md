@@ -44,7 +44,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | Manufacturer | Model | Qubits | Technology | Access | Source |
 |---|---|---|---|---|---|
 | Rigetti | Cepheus-1-108Q | 108 | superconducting, twelve 9-qubit chiplets (3×4), tunable couplers; median 2q fidelity 99.5 % over 108 qubits, 99.6 % on an 80-qubit and 99.7 % on a 50-qubit sublattice (Rigetti Q3 2026 results, 2026-11-10; 99.1 % at launch, ~60 ns); median 1q 99.9 % (Rigetti, 2026-04-07) | Amazon Braket, general availability 2026-04-07; no public price | <https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07>, <https://www.globenewswire.com/news-release/2026/11/10/3400214/0/en/rigetti-computing-reports-third-quarter-2026-financial-results.html>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/> |
-| IBM | Quantum Nighthawk (first QPU `ibm_miami`; Nighthawk r2 since 2026-08-31) | 120 | superconducting, square lattice, 218 couplers, most qubits with four neighbours; no Nighthawk fidelity published ("Heron-class") | IBM Quantum Platform (Premium and Flex plans); no public price | <https://www.ibm.com/quantum/blog/nighthawk-r2>, <https://www.ibm.com/quantum/blog/whats-new-q4-2025> (read 2026-12-02) |
+| IBM | Quantum Nighthawk (first QPU `ibm_miami`; Nighthawk r2 since 2026-08-31) | 120 | superconducting, square lattice, 218 couplers, most qubits with four neighbours; no Nighthawk fidelity on IBM's web pages ("Heron-class"); medians of the `ibm_miami` calibration of 2026-04-17: 1q (SX) 99.980 %, CZ 99.702 %, readout 98.212 %, T1 330 µs, T2 242 µs, CZ 138 ns | IBM Quantum Platform (Premium and Flex plans); no public price | <https://www.ibm.com/quantum/blog/nighthawk-r2>, <https://www.ibm.com/quantum/blog/whats-new-q4-2025> (read 2026-12-02) |
 | IBM | Heron r3 (`ibm_boston`; also `ibm_pittsburgh`, `ibm_aachen`) | 156 | superconducting, same 176-coupler heavy-hex map and natives as Heron r2; medians of the `ibm_boston` calibration of 2026-04-17: 1q (SX) 99.986 %, CZ 99.873 %, readout 99.487 %, T1 292 µs, T2 353 µs | IBM Quantum Platform; no public price | <https://quantum.cloud.ibm.com/docs/en/guides/processor-types>, `props_boston.json` in [qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/) (read 2026-12-07) |
 | AQT | IBEX Q1 | 12 | trapped ion (Ca+), fully connected; natives R, RZ, RXX; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18). AQT's purchasable rack is MARMOT | Amazon Braket; no public price | <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
 
@@ -73,7 +73,11 @@ before a real run.
 `props_<name>.json` files of the qiskit-ibm-runtime fake backends), takes the median of every figure and
 copies them onto a `Device` with `calibration.apply()`. The Heron figures in the catalog are those medians
 for one snapshot each ([qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/), read 2026-12-07); a real backend is calibrated daily, so load its own
-properties before a run.
+properties before a run. Since 0.4.8 Nighthawk carries the medians of the `ibm_miami` snapshot
+(`props_miami.json`, same release, read 2026-12-17). That snapshot lists 7 of the 218 CZ couplers
+with error 1 (21-31, 66-67, 68-78, 74-84, 91-101, 93-103, 111-112): `Calibration.failed_couplers()`
+finds them and `calibration.working_device()` removes them so routing avoids them. `ezeos calibration
+props_miami.json --device nighthawk` prints the medians, the failed couplers and the weakest qubits.
 
 ## Desktop and educational machines
 
@@ -140,7 +144,7 @@ CZ 120 ns are inputs of its noise model, not IQM specifications, so they are not
 gate durations and reports the wall time, busy time and idle time per qubit. Only devices with
 published typical times have them: IQM Radiance 150 (PRX 40 ns, CZ 60 ns) and IQM Spark (1q 20 ns,
 CZ 60 ns; [IQM Spark](https://iqm.tech/products/iqm-spark/), read 2026-12-03) and IBM Heron r2 / r3
-(SX 32 ns, CZ 68 ns, readout 2280 / 2200 ns; medians of IBM calibration snapshots, see above) and, since
+(SX 32 ns, CZ 68 ns, readout 2280 / 2200 ns; medians of IBM calibration snapshots, see above), IBM Nighthawk since 0.4.8 (SX 32 ns, CZ 138 ns, readout 2400 ns, same source) and, since
 0.4.6, Rigetti Cepheus-1-108Q (1q 40 ns, CZ 60 ns; Cepheus spec sheet of April 2026, verified in
 grok-research PR #95 / Verificador 2026-12-13; the 60 ns matches the "~60 ns" of
 [Rigetti's release of 2026-04-07](https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07),

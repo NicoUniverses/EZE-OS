@@ -50,12 +50,12 @@ def test_ionq_forte_published_figures():
 
 
 def test_unpublished_coherence_stays_none():
-    for key in ("iqm_radiance_150", "iqm_spark", "quantinuum_helios", "ibm_nighthawk"):
+    for key in ("iqm_radiance_150", "iqm_spark", "quantinuum_helios"):
         d = D.get(key)
         assert d.t1_us is None and d.t2_us is None and d.readout_ns is None, key
     keys = {d.key for d in T.coherent_devices()}
     assert keys == {"rigetti_novera", "rigetti_cepheus_1_108q", "ionq_forte_enterprise", "aqt_marmot",
-                    "ibm_system_two_heron", "ibm_heron_r3"}
+                    "ibm_system_two_heron", "ibm_heron_r3", "ibm_nighthawk"}
 
 
 def test_spark_gate_times_and_fidelities():

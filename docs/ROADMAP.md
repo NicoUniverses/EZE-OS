@@ -37,12 +37,13 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] IQM Radiance 20 on the Garnet map (`iqm_garnet()`, 30 pairs from `IQMFakeGarnet`; inference, marked in the notes) (0.4.2)
 - [x] IQM Radiance 54 on the Aphrodite map (`iqm_aphrodite()`, 90 pairs from `IQMFakeAphrodite`; inference, marked in the notes) (0.4.3)
 - [x] Rigetti Cepheus-1-108Q on Braket's `connectivityGraph` (`cepheus_braket()`, 193 pairs, qubit 8 without coupler; `Device.components()` / `isolated_qubits()` and a layout check for disconnected chips) and IBM Nighthawk on `ibm_miami`'s map and natives from `conf_miami.json` (`nighthawk_r1()`, qiskit-ibm-runtime 0.52.1) (0.4.7)
-- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, SpinQ; Nighthawk r2 (`ibm_phoenix`) once it ships in a qiskit-ibm-runtime release; Nighthawk calibration snapshot from `props_miami.json` (next)
+- [x] IBM Nighthawk calibration medians from `props_miami.json` and failed couplers routed around (`Calibration.failed_couplers()`, `calibration.working_device()`, `ezeos calibration`) (0.4.8)
+- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, SpinQ; Nighthawk r2 (`ibm_phoenix`) once it ships in a qiskit-ibm-runtime release
 
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers
 - [ ] Doctrine DBAL middleware that logs QQL next to SQL
-- [ ] Density-matrix simulator with T1/T2 relaxation and crosstalk (step 1 done in 0.3.5: `ezeos.timing`, ASAP schedule with per-qubit idle time from published gate times; step 2 in 0.3.7: published T1/T2 for Novera and IonQ Forte, `Device.readout_ns`, `timing.idle_relaxation`; AQT MARMOT T1/T2 in 0.3.8; Cepheus-1-108Q T1/T2 in 0.3.10; Cepheus gate times and the `ezeos timing` report in 0.4.6; Heron r2/r3 T1/T2 and readout time from IBM calibration snapshots in 0.3.11; next: T1/T2 for the other chips as vendors publish them, and the density-matrix engine)
+- [ ] Density-matrix simulator with T1/T2 relaxation and crosstalk (step 1 done in 0.3.5: `ezeos.timing`, ASAP schedule with per-qubit idle time from published gate times; step 2 in 0.3.7: published T1/T2 for Novera and IonQ Forte, `Device.readout_ns`, `timing.idle_relaxation`; AQT MARMOT T1/T2 in 0.3.8; Cepheus-1-108Q T1/T2 in 0.3.10; Cepheus gate times and the `ezeos timing` report in 0.4.6; Heron r2/r3 T1/T2 and readout time from IBM calibration snapshots in 0.3.11; Nighthawk in 0.4.8; next: T1/T2 for the other chips as vendors publish them, and the density-matrix engine)
 - [ ] SABRE-style lookahead routing and noise-aware initial layout
 - [ ] Two-qubit KAK decomposition and native iSWAP / ECR synthesis
 - [ ] OpenQASM 3 parser (classical control, mid-circuit measurement)

@@ -2,6 +2,26 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.8] - 2026-12-17
+
+IBM Nighthawk gets IBM's own calibration figures, and calibration snapshots now show which couplers are down.
+
+### Added
+- `Calibration.couplers()`: one error per unordered coupler (IBM lists CZ once per direction; the worse
+  side is kept), `Calibration.failed_couplers()` (reported error of 1 or more) and
+  `Calibration.worst_qubits(n, by=...)` (highest readout error, lowest T1 or T2).
+- `calibration.working_device(device, cal)`: copy of a device without the failed couplers, so the
+  transpiler routes around them; a snapshot with couplers the device does not have is rejected.
+- `calibration.report()` and the `ezeos calibration props_<name>.json [--device KEY]` command.
+
+### Changed
+- IBM Nighthawk (`ibm_nighthawk`): fidelities, T1/T2 and durations are the medians of IBM's `ibm_miami`
+  calibration of 2026-04-17 (`props_miami.json`, qiskit-ibm-runtime 0.52.1, read from the PyPI wheel on
+  2026-12-17): 1q (SX) 99.980 %, CZ 99.702 %, readout 98.212 %, T1 330 µs, T2 242 µs, SX 32 ns,
+  CZ 138 ns, readout 2400 ns. Until 0.4.7 these fields were `None`. The snapshot reports 7 of the
+  218 couplers as failed (21-31, 66-67, 68-78, 74-84, 91-101, 93-103, 111-112); without them the
+  lattice stays one connected region.
+
 ## [0.4.7] - 2026-12-16
 
 Rigetti Cepheus-1-108Q and IBM Nighthawk move from assumed lattices to the maps their vendors publish.

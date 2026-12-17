@@ -83,11 +83,11 @@ def test_kernel_reports_a_job_pinned_to_tempo_as_failed():
     assert job.state.value == "failed" and "no native gate set" in job.error
 
 
-def test_nighthawk_natives_cite_ibm_and_fidelities_stay_unpublished():
+def test_nighthawk_natives_and_fidelities_cite_ibm():
     dev = D.get("ibm_nighthawk")
     assert dev.native_gates == ("rz", "sx", "x", "cz")
     # since 0.4.7 IBM's own conf_miami.json replaces the third-party paper of 0.4.1
     assert "conf_miami.json" in dev.notes and "0.52.1" in dev.notes
     assert "assumed" not in dev.notes
-    # IBM publishes no Nighthawk median: nothing is stored as a fidelity
-    assert (dev.fidelity_1q, dev.fidelity_2q, dev.fidelity_readout) == (None, None, None)
+    # since 0.4.8 the fidelities are medians of IBM's own ibm_miami calibration, not a third party
+    assert "props_miami.json" in dev.notes and dev.unpublished_fidelities() == []
