@@ -8,7 +8,7 @@ from typing import List, Optional
 
 from . import __version__
 from . import algorithms as A
-from .devices import BENCHMARK_METRICS, PRICE_KINDS, benchmark_table, gaps_table, get as get_device, price_table, table
+from .devices import BENCHMARK_METRICS, PRICE_KINDS, TOPOLOGY_SOURCES, benchmark_table, gaps_table, get as get_device, price_table, table, topology_table
 from .kernel import Job, Kernel
 from .qasm import from_qasm2, to_qasm3
 from .transpile import transpile
@@ -49,6 +49,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub.add_parser("prices", help="dated public prices (launch, orders, contracts) with their kind")
 
     sub.add_parser("benchmarks", help="published system benchmarks (quantum volume, CLOPS, Q-score, GHZ)")
+    mp = sub.add_parser("maps", help="where each coupling map comes from (published, inferred, assumed)")
+    mp.add_argument("--source", choices=list(TOPOLOGY_SOURCES), default=None, help="only this kind of map")
 
     i = sub.add_parser("info", help="show one device")
     i.add_argument("device")
@@ -116,9 +118,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         for metric, meaning in BENCHMARK_METRICS.items():
             print(f"{metric}: {meaning}")
         return 0
+    if args.cmd == "maps":
+        print(topology_table(args.source))
+        for src, meaning in TOPOLOGY_SOURCES.items():
+            print(f"{src}: {meaning}")
+        return 0
     if args.cmd == "info":
         dev = get_device(args.device)
         print(dev.summary())
+        if dev.topology_source:
+            print(f"coupling map: {dev.topology_source} - {dev.topology_ref}")
         if dev.coupling_map():
             isolated = dev.isolated_qubits()
             print(f"couplers: {len(dev.coupling_map())}, largest connected region: "

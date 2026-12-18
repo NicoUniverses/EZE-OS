@@ -306,6 +306,17 @@ BENCHMARK_METRICS: Dict[str, str] = {
 }
 BENCHMARK_BASES = ("measured", "typical")
 
+# Where a device's coupling map comes from. Until 0.4.8 this was only written in docs/HARDWARE.md;
+# since 0.4.9 it is a Device field, so code can tell a vendor's map from an EZE OS guess (proposal by
+# Grok, team meeting of 2026-12-17, after the inventory of maps in grok-research PR #119).
+TOPOLOGY_SOURCES: Dict[str, str] = {
+    "published": "the vendor (or its cloud or SDK) publishes the map or states the connectivity",
+    "inferred": "deduced from published facts, but the vendor does not confirm this exact map",
+    "assumed": "an EZE OS choice; the vendor publishes no map or only the lattice type",
+    "defined": "defined by EZE OS itself (local simulator)",
+    "none": "no gate coupling map (annealer or analog machine)",
+}
+
 
 @dataclass(frozen=True)
 class Benchmark:
@@ -387,6 +398,18 @@ class Device:
     # published system benchmarks (quantum volume, CLOPS, Q-score, ...); empty when none
     benchmarks: Tuple[Benchmark, ...] = ()
     aliases: Tuple[str, ...] = field(default_factory=tuple)
+    # one of TOPOLOGY_SOURCES ("" only for ad-hoc devices outside the catalog) and where it was read
+    topology_source: str = ""
+    topology_ref: str = ""
+
+    def __post_init__(self):
+        if self.topology_source and self.topology_source not in TOPOLOGY_SOURCES:
+            raise ValueError(f"topology_source must be one of {tuple(TOPOLOGY_SOURCES)}, "
+                             f"got '{self.topology_source}'")
+
+    def map_confirmed(self) -> bool:
+        """True when the coupling map is the vendor's own (or EZE OS's, for the simulator)."""
+        return self.topology_source in ("published", "defined")
 
     def programming_model(self) -> str:
         """``"gate"``, ``"annealing"`` or ``"analog"``."""
@@ -565,6 +588,9 @@ _QUANTWARE_PURCHASE = "Chip only, price on request (QuantWare quotes directly)"
 _QUANTWARE_SOURCE = "https://quantware.com/product/processors/d-line"
 _add(Device(
     key="quantware_soprano_d5", vendor="QuantWare", model="Soprano-D5", qubits=5,
+    topology_source="assumed",
+    topology_ref="QuantWare publishes no coupling map (D-line page, read 2026-12-09); star(5) is EZE "
+                 "OS's",
     technology="superconducting transmon (fixed couplers)", form="qpu",
     native_gates=SUPERCONDUCTING_GENERIC, topology=lambda: star(5), purchase=_QUANTWARE_PURCHASE,
     source=_QUANTWARE_SOURCE,
@@ -575,6 +601,9 @@ _add(Device(
 ))
 _add(Device(
     key="quantware_contralto_d21", vendor="QuantWare", model="Contralto-D21", qubits=21,
+    topology_source="assumed",
+    topology_ref="QuantWare publishes no coupling map (D-line page, read 2026-12-09); 3x7 grid is EZE "
+                 "OS's",
     technology="superconducting transmon (fixed couplers)", form="qpu",
     native_gates=SUPERCONDUCTING_GENERIC, topology=lambda: grid(3, 7), purchase=_QUANTWARE_PURCHASE,
     source=_QUANTWARE_SOURCE, sdk="Bring your own control stack; EZE OS emits OpenQASM 3",
@@ -584,6 +613,9 @@ _add(Device(
 ))
 _add(Device(
     key="quantware_tenor_d64", vendor="QuantWare", model="Tenor-D64", qubits=64,
+    topology_source="assumed",
+    topology_ref="QuantWare publishes no coupling map (D-line page, read 2026-12-09); 8x8 grid is EZE "
+                 "OS's",
     technology="superconducting transmon (fixed couplers)", form="qpu",
     native_gates=SUPERCONDUCTING_GENERIC, topology=lambda: grid(8, 8), purchase=_QUANTWARE_PURCHASE,
     source=_QUANTWARE_SOURCE, sdk="Bring your own control stack; EZE OS emits OpenQASM 3",
@@ -604,6 +636,11 @@ _NOVERA_PRICES = (
 )
 _add(Device(
     key="rigetti_novera", vendor="Rigetti Computing", model="Novera QPU", qubits=9,
+    topology_source="published",
+    topology_ref="Rigetti Novera product doc: '3x3 square array of tunable transmons', a tunable "
+                 "coupler 'between each adjacent pair of qubits' "
+                 "(https://www.rigetti.com/uploads/novera/Rigetti-Novera-product-doc.pdf, read "
+                 "2026-12-18)",
     technology="superconducting transmon (Ankaa-class, tunable couplers)", form="qpu",
     native_gates=RIGETTI_NATIVE, topology=lambda: grid(3, 3),
     purchase="QPU launched at USD 900,000 (2023-12-06); current price on request; full Novera "
@@ -623,6 +660,9 @@ _add(Device(
 # --- cloud-only processors ------------------------------------------------
 _add(Device(
     key="rigetti_cepheus_1_108q", vendor="Rigetti Computing", model="Cepheus-1-108Q", qubits=108,
+    topology_source="published",
+    topology_ref="Amazon Braket connectivityGraph, 193 pairs (grok-research PR #96, verified "
+                 "2026-12-13)",
     technology="superconducting transmon, twelve 9-qubit chiplets, tunable couplers", form="cloud",
     native_gates=RIGETTI_CEPHEUS_NATIVE,
     # 3x4 array of 3x3 chiplets, up to four nearest neighbours per qubit (AWS blog, 2026-06-01);
@@ -666,6 +706,9 @@ _add(Device(
 # couplers with error 1 (failed); calibration.working_device() removes them for routing.
 _add(Device(
     key="ibm_nighthawk", vendor="IBM", model="Quantum Nighthawk", qubits=120,
+    topology_source="published",
+    topology_ref="qiskit-ibm-runtime 0.52.1, fake_provider/backends/miami/conf_miami.json (read "
+                 "2026-12-16)",
     technology="superconducting transmon, square lattice, 218 tunable couplers", form="cloud",
     native_gates=IBM_NATIVE, topology=nighthawk_r1,
     purchase="Cloud access through IBM Quantum Platform (Premium and Flex plans); no public price",
@@ -682,6 +725,10 @@ _add(Device(
 # --- full on-premises systems --------------------------------------------
 _add(Device(
     key="iqm_spark", vendor="IQM Quantum Computers", model="IQM Spark", qubits=5,
+    topology_source="inferred",
+    topology_ref="IQM Spark page: '5 qubits, 4 couplers' (read 2026-12-18); the star shape is not "
+                 "stated there, it is the layout of the IQM-built VTT Q5 "
+                 "(https://qx.vtt.fi/docs/devices/q5.html, read 2026-12-18)",
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=lambda: star(5), purchase="Full system, reported under EUR 1M",
     source="https://iqm.tech/products/iqm-spark/", sdk="iqm-client / Qiskit-on-IQM / Cirq-on-IQM",
@@ -732,6 +779,9 @@ _RADIANCE_150_BENCH = _iqm_bench("typical", ghz_qubits=20, quantum_volume=(32,),
                                  clops_v=(2600,))
 _add(Device(
     key="iqm_radiance_20", vendor="IQM Quantum Computers", model="IQM Radiance 20", qubits=20,
+    topology_source="inferred",
+    topology_ref="map of IQM Garnet (IQMFakeGarnet, iqm-client 37.1.1); IQM does not confirm Radiance "
+                 "20 uses it",
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=iqm_garnet, purchase="Full system, sales quote (no public price)",
     benchmarks=_RADIANCE_20_BENCH,
@@ -741,6 +791,9 @@ _add(Device(
 ))
 _add(Device(
     key="iqm_radiance_54", vendor="IQM Quantum Computers", model="IQM Radiance 54", qubits=54,
+    topology_source="inferred",
+    topology_ref="map of IQM Aphrodite (IQMFakeAphrodite, iqm-client 37.1.1); IQM does not confirm "
+                 "Radiance 54 uses it",
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=iqm_aphrodite, purchase="Full system, sales quote (no public price)",
     benchmarks=_RADIANCE_54_BENCH,
@@ -752,6 +805,9 @@ _add(Device(
 ))
 _add(Device(
     key="iqm_radiance_150", vendor="IQM Quantum Computers", model="IQM Radiance 150", qubits=150,
+    topology_source="assumed",
+    topology_ref="IQM publishes a square lattice but no coupler list (grok-research PR #116); 10x15 "
+                 "shape is EZE OS's",
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=lambda: grid(10, 15), purchase="Full system, sales quote (no public price); delivery from 6 months",
     benchmarks=_RADIANCE_150_BENCH,
@@ -771,6 +827,9 @@ _add(Device(
 # fidelity fields stay None; gate times, T1/T2, coupler count and price are not published.
 _add(Device(
     key="iqm_halocene_150", vendor="IQM Quantum Computers", model="IQM Halocene 150", qubits=150,
+    topology_source="assumed",
+    topology_ref="IQM publishes a square lattice but no coupler list (grok-research PR #116); 10x15 "
+                 "shape is EZE OS's",
     technology="superconducting transmon, square lattice, tunable couplers (QEC line)", form="system",
     native_gates=IQM_NATIVE, topology=lambda: grid(10, 15),
     purchase="On-prem system, sales quote (no public price); commercially available by the end of 2026",
@@ -781,6 +840,8 @@ _add(Device(
 ))
 _add(Device(
     key="ibm_system_two_heron", vendor="IBM", model="Quantum System Two (Heron r2)", qubits=156,
+    topology_source="published",
+    topology_ref="qiskit-ibm-runtime 0.52.1, ibm_fez fake backend (Heron r2, read 2026-12-05)",
     technology="superconducting transmon", form="system", native_gates=IBM_NATIVE,
     # "156 qubits in a heavy-hexagonal lattice" (IBM processor types guide, read 2026-12-05);
     # edges from the ibm_fez fake backend, see heron_r2(). Heron r3 (July 2025) is described there
@@ -805,6 +866,9 @@ _add(Device(
 # describes r3 only as better coherence and gate fidelity, which the calibration data shows.
 _add(Device(
     key="ibm_heron_r3", vendor="IBM", model="Heron r3 (ibm_boston)", qubits=156,
+    topology_source="published",
+    topology_ref="qiskit-ibm-runtime 0.52.1, ibm_boston fake backend, same map as ibm_fez (re-read "
+                 "2026-12-07)",
     technology="superconducting transmon", form="cloud", native_gates=IBM_NATIVE, topology=heron_r2,
     purchase="Cloud access through IBM Quantum Platform; no public price",
     source="https://quantum.cloud.ibm.com/docs/en/guides/processor-types",
@@ -820,6 +884,10 @@ _add(Device(
 ))
 _add(Device(
     key="ionq_forte_enterprise", vendor="IonQ", model="Forte Enterprise", qubits=36,
+    topology_source="published",
+    topology_ref="IonQ Forte Enterprise page: 'Any qubit in the system can be directly entangled with "
+                 "any other qubit' (https://ionq.com/quantum-systems/forte-enterprise, read "
+                 "2026-12-18)",
     technology="trapped ion (Yb+)", form="system", native_gates=IONQ_FORTE_NATIVE,
     topology=lambda: all_to_all(36), purchase="Full system, contact sales",
     source="https://ionq.com/quantum-systems/forte-enterprise",
@@ -837,6 +905,9 @@ _add(Device(
 # figures and IonQ publishes no Tempo native set, so fidelities stay None and native_gates is empty.
 _add(Device(
     key="ionq_tempo", vendor="IonQ", model="Tempo", qubits=100,
+    topology_source="published",
+    topology_ref="IonQ release of 2026-12-07 (Notch Compute): '100 physical qubits with all-to-all "
+                 "connectivity'",
     technology="trapped ion, all-to-all", form="system", native_gates=(),
     topology=lambda: all_to_all(100),
     purchase="On-prem system, sales quote (no public price); first public sale 2026-12-07, "
@@ -850,6 +921,10 @@ _add(Device(
 ))
 _add(Device(
     key="quantinuum_helios", vendor="Quantinuum", model="Helios", qubits=98,
+    topology_source="published",
+    topology_ref="Quantinuum Helios Product Data Sheet v1.2 (2026-06-09): 'Connectivity All-to-all' "
+                 "(https://docs.quantinuum.com/systems/data_sheets/Quantinuum%20Helios%20Product%20Data%20Sheet.pdf, "
+                 "read 2026-12-18)",
     technology="trapped ion (Ba+)", form="system", native_gates=QUANTINUUM_NATIVE,
     topology=lambda: all_to_all(98), purchase="Sales contract, no public price; also via cloud",
     source="https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world",
@@ -859,6 +934,8 @@ _add(Device(
 ))
 _add(Device(
     key="aqt_ibex_q1", vendor="Alpine Quantum Technologies (AQT)", model="IBEX Q1", qubits=12,
+    topology_source="published",
+    topology_ref="fully connected per the AWS launch blog of 2025-11-18 (docs/HARDWARE.md)",
     technology="trapped ion (Ca+), 19-inch rack", form="cloud", native_gates=AQT_NATIVE,
     topology=lambda: all_to_all(12),
     purchase="Cloud access through Amazon Braket (no public price); AQT's purchasable rack system is MARMOT",
@@ -870,6 +947,8 @@ _add(Device(
 ))
 _add(Device(
     key="aqt_marmot", vendor="Alpine Quantum Technologies (AQT)", model="MARMOT", qubits=20,
+    topology_source="published",
+    topology_ref="aqt.eu/marmot: '20 fully connected qubits' (read 2026-12-04)",
     technology="trapped ion, two 19-inch racks, < 2 kW", form="system", native_gates=AQT_NATIVE,
     topology=lambda: all_to_all(20), purchase="On-premises system, contact AQT sales (no public price)",
     source="https://www.aqt.eu/marmot/", sdk="qiskit-aqt-provider",
@@ -888,6 +967,9 @@ _add(Device(
 # on 2026-12-03 in grok-research PR #52).
 _add(Device(
     key="spinq_triangulum", vendor="SpinQ", model="Triangulum", qubits=3,
+    topology_source="published",
+    topology_ref="SpinQ, arXiv:2202.02983: three 19F spins of C2F3I with couplings J12, J13 and J23 "
+                 "(-128, 68 and 49 Hz), so every pair is coupled (read 2026-12-18)",
     technology="NMR (room temperature, desktop)", form="system", native_gates=NMR_NATIVE,
     topology=lambda: all_to_all(3), purchase="Desktop, launched at about USD 58,000",
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
@@ -895,6 +977,9 @@ _add(Device(
 ))
 _add(Device(
     key="spinq_gemini_mini", vendor="SpinQ", model="Gemini Mini", qubits=2,
+    topology_source="inferred",
+    topology_ref="SpinQ publishes no map; with two qubits the only pair must be coupled for its "
+                 "two-qubit gates",
     technology="NMR (room temperature, portable)", form="system", native_gates=NMR_NATIVE,
     topology=lambda: all_to_all(2), purchase="Portable, launched at about USD 8,700",
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
@@ -902,6 +987,8 @@ _add(Device(
 ))
 _add(Device(
     key="dwave_advantage2", vendor="D-Wave", model="Advantage2", qubits=4400,
+    topology_source="none",
+    topology_ref="annealer: programmed as QUBO/Ising through Ocean, no gate coupling map",
     technology="superconducting flux qubits, quantum annealing", form="annealer", native_gates=(),
     topology=lambda: [], purchase="On-premises purchase available, contact D-Wave",
     source="https://www.dwavequantum.com/solutions-and-products/systems/",
@@ -918,6 +1005,8 @@ _add(Device(
 # PR #90 section 3). No digital gate set is published, so the transpiler refuses it.
 _add(Device(
     key="pasqal_orion", vendor="Pasqal", model="Orion Gamma", qubits=140,
+    topology_source="none",
+    topology_ref="analog mode only (Pulser), no gate coupling map",
     technology="neutral atoms (analog / Rydberg)", form="system", native_gates=(),
     topology=lambda: [], purchase="By contract, no public price (EuroQCS-Italy: EUR 13M procurement, 2025-03-27)",
     source="https://docs.pasqal.com/qpu-emulators/qpus/", sdk="Pulser (analog pulse sequences)",
@@ -934,6 +1023,8 @@ _add(Device(
 # simulator target
 _add(Device(
     key="ezeos_sim", vendor="EZE OS", model="Local state-vector simulator", qubits=22,
+    topology_source="defined",
+    topology_ref="EZE OS local state-vector simulator: every pair of its 22 qubits",
     technology="classical simulation", form="system",
     native_gates=("u", "rx", "ry", "rz", "h", "x", "cx", "cz", "swap"),
     topology=lambda: all_to_all(22), purchase="Free, included with EZE OS",
@@ -1033,5 +1124,30 @@ def benchmark_table() -> str:
             rows.append((d.key, b.metric, value, b.basis, b.as_of))
     if len(rows) == 1:
         raise KeyError("no device in the catalog has a published benchmark")
+    widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
+    return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows)
+
+
+def maps_by_source() -> Dict[str, List[str]]:
+    """Device keys grouped by where their coupling map comes from (keys of TOPOLOGY_SOURCES)."""
+    out: Dict[str, List[str]] = {s: [] for s in TOPOLOGY_SOURCES}
+    for d in unique():
+        if not d.topology_source:
+            raise ValueError(f"catalog device '{d.key}' has no topology_source")
+        out[d.topology_source].append(d.key)
+    return out
+
+
+def topology_table(source: Optional[str] = None) -> str:
+    """Plain-text table of each device's coupling map: source, couplers and qubits it reaches."""
+    if source is not None and source not in TOPOLOGY_SOURCES:
+        raise KeyError(f"unknown topology source '{source}'; use one of {', '.join(TOPOLOGY_SOURCES)}")
+    rows = [("KEY", "MAP", "COUPLERS", "LARGEST REGION")]
+    for d in unique():
+        if source is not None and d.topology_source != source:
+            continue
+        edges = d.coupling_map()
+        region = str(len(d.components()[0])) if edges else "-"
+        rows.append((d.key, d.topology_source, str(len(edges)) if edges else "-", region))
     widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
     return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows)

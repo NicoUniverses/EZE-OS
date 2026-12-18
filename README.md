@@ -29,7 +29,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Circuits | `ezeos.circuit` | Fluent circuit API, depth, layers, inverse, ASCII drawing |
 | Simulator | `ezeos.simulator` | Pure-Python state-vector simulator (up to 22 qubits), noise from device fidelities |
 | Stabilizer | `ezeos.stabilizer` | Clifford tableau simulator (Aaronson-Gottesman) for thousands of qubits, with Pauli and readout noise |
-| Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, dated prices with their kind (`ezeos prices`), published system benchmarks (`ezeos benchmarks`), source |
+| Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, dated prices with their kind (`ezeos prices`), published system benchmarks (`ezeos benchmarks`), where each coupling map comes from (`ezeos maps`), source |
 | Calibration | `ezeos.calibration` | Reads IBM BackendProperties snapshots (no Qiskit needed), medians per figure, failed couplers, applies them to a device (`ezeos calibration`) |
 | Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit, T1/T2 idle decay (`ezeos timing`) |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
@@ -68,6 +68,7 @@ print(report)                                          # PRX + CZ on IQM's star 
 ezeos devices                                   # chips you can buy, with prices and sources
 ezeos gaps --vendor iqm                         # which published figures each chip still lacks
 ezeos benchmarks                                # quantum volume, CLOPS, Q-score, GHZ size as published
+ezeos maps --source inferred                    # coupling maps: published, inferred or assumed
 ezeos timing ghz:3 --device cepheus --virtual rz  # wall time and idle T1/T2 decay per qubit
 ezeos calibration props_miami.json --device nighthawk  # medians, failed couplers, weakest qubits
 ezeos run grover:101 --device rigetti_novera --noisy

@@ -2,6 +2,28 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.9] - 2026-12-18
+
+Every coupling map now says where it comes from, so code can tell a vendor's map from an EZE OS guess
+(proposal by Grok, team meeting of 2026-12-17).
+
+### Added
+- `Device.topology_source`, one of `devices.TOPOLOGY_SOURCES`: `published` (vendor, its cloud or SDK),
+  `inferred` (deduced from published facts, not confirmed by the vendor), `assumed` (EZE OS choice),
+  `defined` (the local simulator) and `none` (annealer or analog machine); `Device.topology_ref` says
+  where it was read. An unknown value is rejected.
+- `Device.map_confirmed()`, `devices.maps_by_source()`, `devices.topology_table(source)` and the
+  `ezeos maps [--source KIND]` command; `ezeos info` prints the map source.
+
+### Changed
+- The catalog has 11 published maps, 4 inferred (IQM Spark, Radiance 20, Radiance 54, SpinQ Gemini
+  Mini), 5 assumed (QuantWare D-line, IQM Radiance 150 and Halocene shapes), 1 defined and 2 without
+  a gate map. New citations, read 2026-12-18: Rigetti's Novera product doc ("3x3 square array of
+  tunable transmons", a coupler "between each adjacent pair"), Quantinuum's Helios data sheet v1.2
+  ("Connectivity All-to-all"), IonQ's Forte Enterprise page and SpinQ's Triangulum paper
+  (arXiv:2202.02983: couplings J12, J13 and J23). IQM's Spark page gives "5 qubits, 4 couplers" but not
+  the star shape, so Spark's star is marked as an inference.
+
 ## [0.4.8] - 2026-12-17
 
 IBM Nighthawk gets IBM's own calibration figures, and calibration snapshots now show which couplers are down.

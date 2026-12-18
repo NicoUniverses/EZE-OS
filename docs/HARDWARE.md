@@ -105,6 +105,18 @@ has and which are still unpublished; `devices.missing_by_field()` gives the same
 Annealers do not run gate circuits. EZE OS models them with `ezeos.annealing.QUBO`
 and hands the problem to D-Wave's Ocean SDK.
 
+## Where each coupling map comes from (`ezeos maps`)
+
+Since 0.4.9 every device carries `topology_source` and `topology_ref`. Published: Rigetti Novera
+(product doc, "3x3 square array of tunable transmons", read 2026-12-18), Cepheus-1-108Q (Braket
+`connectivityGraph`), IBM Heron r2/r3 and Nighthawk (qiskit-ibm-runtime 0.52.1 fake backends), IonQ
+Forte Enterprise and Tempo, Quantinuum Helios (data sheet v1.2, "Connectivity All-to-all"), AQT MARMOT
+and IBEX Q1 (fully connected) and SpinQ Triangulum (arXiv:2202.02983, all three J couplings).
+Inferred: IQM Spark (IQM gives "5 qubits, 4 couplers"; the star shape is that of the IQM-built
+[VTT Q5](https://qx.vtt.fi/docs/devices/q5.html)), Radiance 20 (Garnet), Radiance 54 (Aphrodite) and
+SpinQ Gemini Mini (two qubits). Assumed: the QuantWare D-line maps and the 10×15 shape of IQM Radiance 150
+and Halocene. D-Wave Advantage2 and Pasqal Orion Gamma have no gate coupling map.
+
 ## Coupling map of IQM Radiance 20
 
 IQM does not publish the Radiance 20 layout. Its FAQ gives the median CZ "over 30 pairs", and IQM's
