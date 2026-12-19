@@ -6,6 +6,16 @@ dictionary: ``backend.properties().to_dict()`` on a live backend, and the
 This module reads that dictionary without Qiskit, converts every value to the
 units EZE OS uses (µs for coherence, ns for durations), summarises it by
 median, and can copy the medians onto a catalog :class:`~ezeos.devices.Device`.
+
+Failed qubits and couplers. IBM's canonical flag is the ``operational`` property of a qubit or a
+gate: ``BackendProperties.is_qubit_operational()`` / ``is_gate_operational()`` /
+``faulty_qubits()`` / ``faulty_gates()`` in qiskit-ibm-runtime 0.52.1
+(``qiskit_ibm_runtime/models/backend_properties.py``, lines 322-352 and 461-473) return
+``bool(value)`` and assume ``True`` when the property is missing. The ``props_*.json`` files of
+that release carry no ``operational`` entry at all, so for them EZE OS falls back to a heuristic
+that is NOT an IBM mechanism: a two-qubit gate reported with ``gate_error >= 1`` fails every time
+and is treated as failed. ``operational`` is always read first; the heuristic only covers gates
+that have no flag. See ``failure_source()``.
 """
 from __future__ import annotations
 
@@ -39,6 +49,8 @@ class Calibration:
     readout_ns: Dict[int, float] = field(default_factory=dict)
     gate_error: Dict[Tuple[str, Tuple[int, ...]], float] = field(default_factory=dict)
     gate_ns: Dict[Tuple[str, Tuple[int, ...]], float] = field(default_factory=dict)
+    qubit_operational: Dict[int, bool] = field(default_factory=dict)
+    gate_operational: Dict[Tuple[str, Tuple[int, ...]], bool] = field(default_factory=dict)
 
     def gate_errors(self, name: str) -> List[float]:
         return [v for (g, _), v in self.gate_error.items() if g == name]
@@ -60,10 +72,40 @@ class Calibration:
             out[pair] = max(err, out.get(pair, err))
         return out
 
+    def faulty_qubits(self) -> List[int]:
+        """Qubits whose ``operational`` flag is false (sorted). Without the flag a qubit counts as
+        operational, exactly as ``BackendProperties.is_qubit_operational()`` does."""
+        return sorted(q for q, ok in self.qubit_operational.items() if not ok)
+
+    def _flagged_pairs(self, gate: str) -> Dict[Tuple[int, int], bool]:
+        """``operational`` per unordered pair; a pair is down if either direction is down."""
+        out: Dict[Tuple[int, int], bool] = {}
+        for (g, qubits), ok in self.gate_operational.items():
+            if g != gate or len(qubits) != 2:
+                continue
+            pair = (min(qubits), max(qubits))
+            out[pair] = ok and out.get(pair, True)
+        return out
+
+    def failure_source(self, gate: str = "cz") -> str:
+        """Where ``failed_couplers(gate)`` gets its answer: ``"operational"`` when every coupler
+        carries IBM's flag, ``"gate_error"`` (the heuristic) when none does, ``"mixed"`` otherwise."""
+        flagged = set(self._flagged_pairs(gate))
+        pairs = set(self.couplers(gate)) | flagged
+        if not flagged:
+            return "gate_error"
+        return "operational" if flagged >= pairs else "mixed"
+
     def failed_couplers(self, gate: str = "cz") -> List[Tuple[int, int]]:
-        """Couplers whose reported error is 1 or more: every application fails, so none of them
-        can carry a two-qubit gate in this snapshot (sorted)."""
-        return sorted(pair for pair, err in self.couplers(gate).items() if err >= 1.0)
+        """Couplers that cannot carry a two-qubit gate in this snapshot (sorted).
+
+        A coupler with an ``operational`` flag is failed exactly when the flag is false, whatever its
+        error. Only a coupler without the flag falls back to the heuristic ``gate_error >= 1``
+        (every application fails); IBM does not define that rule."""
+        flags = self._flagged_pairs(gate)
+        failed = {pair for pair, ok in flags.items() if not ok}
+        failed |= {pair for pair, err in self.couplers(gate).items() if pair not in flags and err >= 1.0}
+        return sorted(failed)
 
     def worst_qubits(self, n: int = 5, by: str = "readout_error") -> List[Tuple[int, float]]:
         """The ``n`` weakest qubits: highest ``readout_error``, or lowest ``t1_us`` / ``t2_us``."""
@@ -95,7 +137,7 @@ class Calibration:
 def from_properties(props: Mapping) -> Calibration:
     """Parse a BackendProperties dictionary (``backend_name``, ``last_update_date``,
     ``qubits`` as lists of ``{name, value, unit}`` and ``gates`` with ``parameters``)."""
-    t1, t2, ro_err, ro_len = {}, {}, {}, {}
+    t1, t2, ro_err, ro_len, q_ok = {}, {}, {}, {}, {}
     for q, entries in enumerate(props.get("qubits", [])):
         for e in entries:
             name, unit = e.get("name"), e.get("unit", "")
@@ -107,7 +149,9 @@ def from_properties(props: Mapping) -> Calibration:
                 ro_err[q] = float(e["value"])
             elif name == "readout_length":
                 ro_len[q] = _convert(e["value"], unit, _TO_NS)
-    g_err, g_len = {}, {}
+            elif name == "operational":
+                q_ok[q] = bool(e["value"])
+    g_err, g_len, g_ok = {}, {}, {}
     for g in props.get("gates", []):
         key = (g["gate"], tuple(g["qubits"]))
         for p in g.get("parameters", []):
@@ -115,8 +159,10 @@ def from_properties(props: Mapping) -> Calibration:
                 g_err[key] = float(p["value"])
             elif p["name"] == "gate_length":
                 g_len[key] = _convert(p["value"], p.get("unit", "ns"), _TO_NS)
+            elif p["name"] == "operational":
+                g_ok[key] = bool(p["value"])
     return Calibration(str(props.get("backend_name", "")), str(props.get("last_update_date", "")),
-                       t1, t2, ro_err, ro_len, g_err, g_len)
+                       t1, t2, ro_err, ro_len, g_err, g_len, q_ok, g_ok)
 
 
 def load(path: str) -> Calibration:
@@ -126,8 +172,8 @@ def load(path: str) -> Calibration:
 
 
 def working_device(device: Device, cal: Calibration, gate_2q: str = "cz") -> Device:
-    """Copy of ``device`` without the couplers the snapshot reports as failed, so that
-    :func:`ezeos.transpile.transpile` routes around them. A snapshot that lists a coupler the
+    """Copy of ``device`` without the couplers the snapshot reports as failed, nor any coupler that
+    touches a faulty qubit, so that :func:`ezeos.transpile.transpile` routes around them. A snapshot that lists a coupler the
     device does not have is rejected: it belongs to another chip or another qubit numbering."""
     edges = device.coupling_map()
     known = {(min(a, b), max(a, b)) for a, b in edges}
@@ -135,10 +181,17 @@ def working_device(device: Device, cal: Calibration, gate_2q: str = "cz") -> Dev
     if foreign:
         raise ValueError(f"snapshot {cal.backend!r} has couplers not in {device.key!r}: {foreign[:5]}")
     failed = set(cal.failed_couplers(gate_2q))
+    bad_qubits = set(cal.faulty_qubits())
+    failed |= {p for p in known if p[0] in bad_qubits or p[1] in bad_qubits}
     if not failed:
         return device
     kept = [e for e in edges if (min(e), max(e)) not in failed]
     return dataclasses.replace(device, topology=lambda: list(kept))
+
+
+_SOURCE_LABEL = {"operational": "IBM 'operational' flag",
+                 "gate_error": "heuristic gate_error >= 1, no 'operational' flag",
+                 "mixed": "'operational' flag where present, else gate_error >= 1"}
 
 
 def report(cal: Calibration, gate_1q: str = "sx", gate_2q: str = "cz") -> str:
@@ -154,7 +207,11 @@ def report(cal: Calibration, gate_1q: str = "sx", gate_2q: str = "cz") -> str:
         value = m[key]
         lines.append(f"  median {label:<16} {'-' if value is None else f'{value:.4g}'}")
     failed = cal.failed_couplers(gate_2q)
-    lines.append(f"failed couplers: {', '.join(f'{a}-{b}' for a, b in failed) if failed else 'none'}")
+    lines.append(f"failed couplers: {', '.join(f'{a}-{b}' for a, b in failed) if failed else 'none'}"
+                 f" (from {_SOURCE_LABEL[cal.failure_source(gate_2q)]})")
+    faulty = cal.faulty_qubits()
+    if faulty:
+        lines.append("faulty qubits: " + ", ".join(f"q{q}" for q in faulty))
     worst = cal.worst_qubits(3)
     if worst:
         lines.append("worst readout: " + ", ".join(f"q{q} {e:.3g}" for q, e in worst))

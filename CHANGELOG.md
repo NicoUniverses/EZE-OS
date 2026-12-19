@@ -2,6 +2,33 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.10] - 2026-12-19
+
+Failed couplers now follow IBM's own `operational` flag first; the error-1 rule stays only as a named
+fallback (research by Grok, grok-research PR #122). Three more prices with a dated source.
+
+### Added
+- `Calibration.qubit_operational` / `gate_operational`, parsed from the `operational` property of a
+  qubit or a gate, as `BackendProperties.is_qubit_operational()` / `is_gate_operational()` read it in
+  qiskit-ibm-runtime 0.52.1 (a missing flag means operational).
+- `Calibration.faulty_qubits()` and `Calibration.failure_source(gate)`: `operational`, `gate_error`
+  (heuristic only) or `mixed`.
+- `PricePoint`s: SpinQ Triangulum JPY 7,920,000 and Gemini Mini from JPY 1,188,000, launch prices in
+  Japan of 2022-12-15 (PC Watch); D-Wave Advantage2, Florida Atlantic University's USD 20M agreement
+  of 2026-01-26 (Business Wire).
+
+### Changed
+- `Calibration.failed_couplers()`: a coupler with an `operational` flag fails exactly when the flag is
+  false (in either direction), whatever its error; `gate_error >= 1` applies only to couplers without
+  a flag. The `props_*.json` files of qiskit-ibm-runtime 0.52.1 carry no flag, so Nighthawk's seven
+  failed couplers are unchanged.
+- `calibration.working_device()` also removes every coupler of a qubit flagged as not operational;
+  `calibration.report()` / `ezeos calibration` say where the failed list comes from and list faulty qubits.
+- SpinQ's unsourced "about USD 8,700 / 58,000" replaced by the dated yen launch prices; Triangulum is
+  marked discontinued at Switch Science (read 2026-12-19).
+- docs/HARDWARE.md: the error-1 rule documented as a heuristic, and a note on the US export controls in
+  force since 2026-12-15 (Federal Register 2026-25447) for chips sold without a fridge.
+
 ## [0.4.9] - 2026-12-18
 
 Every coupling map now says where it comes from, so code can tell a vendor's map from an EZE OS guess

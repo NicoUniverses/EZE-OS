@@ -6,6 +6,10 @@ Sources (read 2026-12-13; verified in grok-research PR #90 section 3 and PR #94 
   quantum computing systems"; no per-unit price.
 - EuroHPC JU, 2025-03-27: EuroQCS-Italy by Pasqal, "at least 140 qubits operating in analogue mode",
   "a total acquisition cost of EUR 13 million", hosted by CINECA.
+- PC Watch, 2022-12-15 (read 2026-12-19): SpinQ via Switch Science, Gemini Mini "118万8,000円から",
+  Triangulum "792万円"; Switch Science marks Triangulum 販売終了 (discontinued).
+- Business Wire, 2026-01-26 (read 2026-12-19): Florida Atlantic University, Advantage2 at its Boca
+  Raton campus, "a $20 million commitment from FAU".
 - Pasqal QPU docs, https://docs.pasqal.com/qpu-emulators/qpus/: FRESNEL_SA1 "140-200" qubits and
   SOL "up to 140 qubits", both "Analog mode".
 """
@@ -93,8 +97,29 @@ def test_price_table_lists_every_point_by_date(capsys):
     lines = text.splitlines()
     assert lines[0].split()[:4] == ["KEY", "DATE", "KIND", "AMOUNT"]
     dates = [ln.split()[1] for ln in lines[1:]]
-    assert dates == sorted(dates) == ["2023-12-06", "2025-03-27", "2025-09-30"]
+    assert dates == sorted(dates) == ["2022-12-15", "2022-12-15", "2023-12-06", "2025-03-27",
+                                      "2025-09-30", "2026-01-26"]
     assert "from USD 900,000" in text and "EUR 13,000,000" in text
+    assert "JPY 7,920,000" in text and "from JPY 1,188,000" in text and "USD 20,000,000" in text
     assert main(["prices"]) == 0
     out = capsys.readouterr().out
     assert "contract: public procurement contract" in out and "rigetti_novera" in out
+
+
+def test_spinq_launch_prices_in_yen_are_not_list_prices():
+    tri, mini = D.get("triangulum"), D.get("gemini_mini")
+    (t,), (m,) = tri.prices, mini.prices
+    assert (t.kind, t.amount, t.currency, t.date, t.starting_at) == ("launch", 7_920_000, "JPY", "2022-12-15", False)
+    assert (m.kind, m.amount, m.currency, m.date, m.starting_at) == ("launch", 1_188_000, "JPY", "2022-12-15", True)
+    assert t.source == m.source and "pc.watch.impress.co.jp" in t.source
+    assert tri.list_price() is None and mini.list_price() is None   # discontinued / no current list
+    assert "USD" not in tri.purchase and "discontinued" in tri.purchase
+    assert m.label() == "from JPY 1,188,000 (launch, 2022-12-15)"
+
+
+def test_dwave_advantage2_has_the_fau_agreement():
+    dev = D.get("advantage2")
+    (fau,) = dev.prices
+    assert (fau.kind, fau.amount, fau.currency, fau.date, fau.units) == ("contract", 20_000_000, "USD", "2026-01-26", 1)
+    assert "Boca Raton" in fau.covers and fau.source.startswith("https://www.businesswire.com/")
+    assert dev.list_price() is None and "USD 20M" in dev.purchase

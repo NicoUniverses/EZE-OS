@@ -965,13 +965,23 @@ _add(Device(
 # algorithm fidelities (Grover 0.83, Deutsch 0.88), so the 0.99 / 0.95 figures EZE OS carried until
 # 0.3.12 had no official source and were removed (radar 2026-12-02 E7, confirmed by the Verificador
 # on 2026-12-03 in grok-research PR #52).
+# SpinQ launch prices in Japan. PC Watch, 2022-12-15 (read 2026-12-19,
+# https://pc.watch.impress.co.jp/docs/news/1463929.html): Switch Science started selling Gemini Mini
+# "118万8,000円から", Gemini 572万円 and Triangulum 792万円; the article does not say whether tax is
+# included. Switch Science's Triangulum page (https://www.switch-science.com/products/8680, read
+# 2026-12-19) gives 発売日 2022-12-15 and marks it 販売終了 (discontinued); its 8,910,000 yen is only
+# a reference at the 2026-11-13 exchange rate, so it is not stored as a price.
+_SPINQ_LAUNCH_SOURCE = "https://pc.watch.impress.co.jp/docs/news/1463929.html"
 _add(Device(
     key="spinq_triangulum", vendor="SpinQ", model="Triangulum", qubits=3,
     topology_source="published",
     topology_ref="SpinQ, arXiv:2202.02983: three 19F spins of C2F3I with couplings J12, J13 and J23 "
                  "(-128, 68 and 49 Hz), so every pair is coupled (read 2026-12-18)",
     technology="NMR (room temperature, desktop)", form="system", native_gates=NMR_NATIVE,
-    topology=lambda: all_to_all(3), purchase="Desktop, launched at about USD 58,000",
+    topology=lambda: all_to_all(3), purchase="Desktop; launched in Japan at JPY 7,920,000 (2022-12-15), "
+             "discontinued at Switch Science (read 2026-12-19)",
+    prices=(PricePoint(7_920_000, "JPY", "2022-12-15", "launch", "Triangulum (3 qubits), Switch Science",
+                       _SPINQ_LAUNCH_SOURCE),),
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
     notes="Educational device; no entanglement advantage.", aliases=("triangulum",),
 ))
@@ -981,7 +991,9 @@ _add(Device(
     topology_ref="SpinQ publishes no map; with two qubits the only pair must be coupled for its "
                  "two-qubit gates",
     technology="NMR (room temperature, portable)", form="system", native_gates=NMR_NATIVE,
-    topology=lambda: all_to_all(2), purchase="Portable, launched at about USD 8,700",
+    topology=lambda: all_to_all(2), purchase="Portable; launched in Japan from JPY 1,188,000 (2022-12-15)",
+    prices=(PricePoint(1_188_000, "JPY", "2022-12-15", "launch", "Gemini Mini (2 qubits), Switch Science",
+                       _SPINQ_LAUNCH_SOURCE, starting_at=True),),
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
     notes="Cheapest quantum computer on the market; educational.", aliases=("gemini_mini",),
 ))
@@ -990,7 +1002,13 @@ _add(Device(
     topology_source="none",
     topology_ref="annealer: programmed as QUBO/Ising through Ocean, no gate coupling map",
     technology="superconducting flux qubits, quantum annealing", form="annealer", native_gates=(),
-    topology=lambda: [], purchase="On-premises purchase available, contact D-Wave",
+    topology=lambda: [], purchase="On-premises purchase by agreement (FAU: USD 20M, 2026-01-26)",
+    # Business Wire, 2026-01-26 (read 2026-12-19): Florida Atlantic University will "purchase and
+    # install an Advantage2 annealing quantum computer at its Boca Raton campus"; "The agreement
+    # represents a $20 million commitment from FAU". FAU is a public university, hence "contract".
+    prices=(PricePoint(20_000_000, "USD", "2026-01-26", "contract",
+                       "Advantage2 annealing quantum computer installed at FAU's Boca Raton campus",
+                       "https://www.businesswire.com/news/home/20260126961946/en/"),),
     source="https://www.dwavequantum.com/solutions-and-products/systems/",
     sdk="D-Wave Ocean SDK (QUBO / Ising problems, not gate circuits)", gate_model=False,
     non_gate_model="annealing",

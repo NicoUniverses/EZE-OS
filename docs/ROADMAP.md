@@ -39,6 +39,7 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] Rigetti Cepheus-1-108Q on Braket's `connectivityGraph` (`cepheus_braket()`, 193 pairs, qubit 8 without coupler; `Device.components()` / `isolated_qubits()` and a layout check for disconnected chips) and IBM Nighthawk on `ibm_miami`'s map and natives from `conf_miami.json` (`nighthawk_r1()`, qiskit-ibm-runtime 0.52.1) (0.4.7)
 - [x] IBM Nighthawk calibration medians from `props_miami.json` and failed couplers routed around (`Calibration.failed_couplers()`, `calibration.working_device()`, `ezeos calibration`) (0.4.8)
 - [x] Map provenance in the API: `Device.topology_source` (`published` / `inferred` / `assumed` / `defined` / `none`) with `topology_ref`, `Device.map_confirmed()`, `devices.maps_by_source()`, `ezeos maps [--source]` and the source in `ezeos info`; Novera's 3×3 map and Triangulum's three couplings now cited (0.4.9)
+- [x] IBM's `operational` flag read before the `gate_error >= 1` heuristic (`Calibration.faulty_qubits()`, `failure_source()`; faulty qubits dropped by `working_device()`); dated launch prices for SpinQ Triangulum and Gemini Mini (JPY) and D-Wave's USD 20M FAU agreement (0.4.10)
 - [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, SpinQ Gemini Mini, IQM Spark's star shape; Nighthawk r2 (`ibm_phoenix`) once it ships in a qiskit-ibm-runtime release
 
 ## Next

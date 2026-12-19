@@ -106,8 +106,8 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | IonQ | Forte Enterprise, Tempo | 36 / 100 | trapped ion; Forte 2q 99.6 %; Tempo on-prem from H2 2027, 100 qubits and 99.9 % are targets, natives not published | native JSON API (Forte) |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
 | AQT | MARMOT (on-prem), IBEX Q1 (cloud) | 20 / 12 | trapped ion; natives R, RZ, RXX; MARMOT T1 1.165 s | qiskit-aqt-provider (`aqt`) / Amazon Braket |
-| SpinQ | Gemini Mini, Triangulum | 2 / 3 | NMR, desktop; no published gate fidelity | OpenQASM export |
-| D-Wave | Advantage2 | 4,400+ | annealing | `ezeos.annealing` + Ocean |
+| SpinQ | Gemini Mini, Triangulum | 2 / 3 | NMR, desktop; no published gate fidelity; launch prices from JPY 1,188,000 / JPY 7,920,000 (2022) | OpenQASM export |
+| D-Wave | Advantage2 | 4,400+ | annealing; FAU on-prem agreement USD 20M (2026-01-26) | `ezeos.annealing` + Ocean |
 | Pasqal | Orion Gamma | 140–200 | neutral atoms, analog mode only (the transpiler refuses it) | Pulser |
 
 The vendor adapters have **not** been validated on physical hardware by this project yet.

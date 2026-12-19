@@ -6,6 +6,12 @@ out of date**: check with the manufacturer before relying on it.
 
 ## Chips sold on their own (bring your own fridge and control electronics)
 
+Export control note: since 2026-12-15 the United States requires a license for every destination for
+closed-loop helium refrigeration systems with at least 1,500 W of cooling at 4.5 K (ECCN 3A004), ECAD
+software for cryogenic CMOS (3D008) and ultrastable optical cavities
+([Federal Register 2026-25447](https://www.federalregister.gov/documents/2026/12/15/2026-25447/implementation-of-certain-controls-on-critical-quantum-and-semiconductor-technologies);
+comments until 2027-02-16). EZE OS does not interpret its legal scope.
+
 | Manufacturer | Model | Qubits | Technology | Price | Source |
 |---|---|---|---|---|---|
 | QuantWare (Netherlands) | Soprano-D5 | 5 | superconducting transmon, fixed couplers; 1q 99.9 % (average), 2q 99.7 % (Generation D reference setup, 2024-02-29) | quote (no public price) | <https://quantware.com/product/processors/d-line>, <https://quantware.com/news/generation-d-quantum-processors> |
@@ -76,15 +82,21 @@ for one snapshot each ([qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qisk
 properties before a run. Since 0.4.8 Nighthawk carries the medians of the `ibm_miami` snapshot
 (`props_miami.json`, same release, read 2026-12-17). That snapshot lists 7 of the 218 CZ couplers
 with error 1 (21-31, 66-67, 68-78, 74-84, 91-101, 93-103, 111-112): `Calibration.failed_couplers()`
-finds them and `calibration.working_device()` removes them so routing avoids them. `ezeos calibration
+finds them and `calibration.working_device()` removes them so routing avoids them. The error-1 rule is
+an EZE OS heuristic, not an IBM mechanism: IBM's canonical flag is the `operational` property
+(`BackendProperties.is_gate_operational()`, `is_qubit_operational()`, `faulty_gates()` and
+`faulty_qubits()` in qiskit-ibm-runtime 0.52.1, which assume `True` when it is missing), and the 0.52.1
+`props_*.json` files do not carry it. Since 0.4.10 EZE OS reads `operational` first for every qubit and
+coupler, uses the heuristic only where the flag is absent (`Calibration.failure_source()` says which),
+and `working_device()` also drops the couplers of qubits flagged as not operational. `ezeos calibration
 props_miami.json --device nighthawk` prints the medians, the failed couplers and the weakest qubits.
 
 ## Desktop and educational machines
 
 | Manufacturer | Model | Qubits | Technology | Price | Source |
 |---|---|---|---|---|---|
-| SpinQ (China) | Gemini Mini | 2 | NMR, room temperature | about USD 8,700 | <https://www.spinquanta.com/> |
-| SpinQ | Triangulum | 3 | NMR, room temperature | about USD 58,000 | <https://www.spinquanta.com/> |
+| SpinQ (China) | Gemini Mini | 2 | NMR, room temperature | from JPY 1,188,000 at launch in Japan (2022-12-15, [PC Watch](https://pc.watch.impress.co.jp/docs/news/1463929.html)) | <https://www.spinquanta.com/> |
+| SpinQ | Triangulum | 3 | NMR, room temperature | JPY 7,920,000 at launch in Japan (2022-12-15, [PC Watch](https://pc.watch.impress.co.jp/docs/news/1463929.html)); discontinued at [Switch Science](https://www.switch-science.com/products/8680) (read 2026-12-19) | <https://www.spinquanta.com/> |
 
 SpinQ publishes no gate or readout fidelity for these machines (the Triangulum II page lists only
 algorithm fidelities: Grover 0.83, Deutsch 0.88), so since 0.3.12 their fidelity fields are `None`.
@@ -100,7 +112,7 @@ has and which are still unpublished; `devices.missing_by_field()` gives the same
 
 | Manufacturer | Model | Qubits | Technology | Price | Source |
 |---|---|---|---|---|---|
-| D-Wave (Canada/USA) | Advantage2 | 4,400+ | superconducting flux qubits, annealing | on-premises sale by quote | <https://www.dwavequantum.com/solutions-and-products/systems/> |
+| D-Wave (Canada/USA) | Advantage2 | 4,400+ | superconducting flux qubits, annealing | on-premises sale by agreement; Florida Atlantic University: USD 20M commitment, 2026-01-26 ([Business Wire](https://www.businesswire.com/news/home/20260126961946/en/)) | <https://www.dwavequantum.com/solutions-and-products/systems/> |
 
 Annealers do not run gate circuits. EZE OS models them with `ezeos.annealing.QUBO`
 and hands the problem to D-Wave's Ocean SDK.
