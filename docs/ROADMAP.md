@@ -40,7 +40,8 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] IBM Nighthawk calibration medians from `props_miami.json` and failed couplers routed around (`Calibration.failed_couplers()`, `calibration.working_device()`, `ezeos calibration`) (0.4.8)
 - [x] Map provenance in the API: `Device.topology_source` (`published` / `inferred` / `assumed` / `defined` / `none`) with `topology_ref`, `Device.map_confirmed()`, `devices.maps_by_source()`, `ezeos maps [--source]` and the source in `ezeos info`; Novera's 3×3 map and Triangulum's three couplings now cited (0.4.9)
 - [x] IBM's `operational` flag read before the `gate_error >= 1` heuristic (`Calibration.faulty_qubits()`, `failure_source()`; faulty qubits dropped by `working_device()`); dated launch prices for SpinQ Triangulum and Gemini Mini (JPY) and D-Wave's USD 20M FAU agreement (0.4.10)
-- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, SpinQ Gemini Mini, IQM Spark's star shape; Nighthawk r2 (`ibm_phoenix`) once it ships in a qiskit-ibm-runtime release
+- [x] SpinQ J couplings and a CZ from the J coupling with spin echo (`ezeos.nmr`, `ezeos nmr`, checked against the exact unitary); Gemini Mini's map published (arXiv:2310.09386 Fig. 49); IQM Spark's star cited from IQM's prototype paper arXiv:2402.07315 (still `inferred`: no claim on the commercial product) (0.4.11)
+- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, IQM Spark's star on the commercial product; Nighthawk r2 (`ibm_phoenix`) once it ships in a qiskit-ibm-runtime release
 
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers

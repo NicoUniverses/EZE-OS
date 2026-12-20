@@ -31,6 +31,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Stabilizer | `ezeos.stabilizer` | Clifford tableau simulator (Aaronson-Gottesman) for thousands of qubits, with Pauli and readout noise |
 | Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, dated prices with their kind (`ezeos prices`), published system benchmarks (`ezeos benchmarks`), where each coupling map comes from (`ezeos maps`), source |
 | Calibration | `ezeos.calibration` | Reads IBM BackendProperties snapshots (no Qiskit needed), medians per figure, failed couplers, applies them to a device (`ezeos calibration`) |
+| NMR | `ezeos.nmr` | Published J couplings of SpinQ desktops, exact free evolution and CZ via delay + spin echo (`ezeos nmr`) |
 | Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit, T1/T2 idle decay (`ezeos timing`) |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
 | Backends | `ezeos.backends` | Adapters for IBM, Amazon Braket, IQM, IonQ, Quantinuum, and OpenQASM 3 export |
@@ -69,6 +70,7 @@ ezeos devices                                   # chips you can buy, with prices
 ezeos gaps --vendor iqm                         # which published figures each chip still lacks
 ezeos benchmarks                                # quantum volume, CLOPS, Q-score, GHZ size as published
 ezeos maps --source inferred                    # coupling maps: published, inferred or assumed
+ezeos nmr triangulum                            # published J couplings and CZ delays of SpinQ NMR desktops
 ezeos timing ghz:3 --device cepheus --virtual rz  # wall time and idle T1/T2 decay per qubit
 ezeos calibration props_miami.json --device nighthawk  # medians, failed couplers, weakest qubits
 ezeos run grover:101 --device rigetti_novera --noisy
@@ -106,7 +108,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | IonQ | Forte Enterprise, Tempo | 36 / 100 | trapped ion; Forte 2q 99.6 %; Tempo on-prem from H2 2027, 100 qubits and 99.9 % are targets, natives not published | native JSON API (Forte) |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
 | AQT | MARMOT (on-prem), IBEX Q1 (cloud) | 20 / 12 | trapped ion; natives R, RZ, RXX; MARMOT T1 1.165 s | qiskit-aqt-provider (`aqt`) / Amazon Braket |
-| SpinQ | Gemini Mini, Triangulum | 2 / 3 | NMR, desktop; no published gate fidelity; launch prices from JPY 1,188,000 / JPY 7,920,000 (2022) | OpenQASM export |
+| SpinQ | Gemini Mini, Triangulum | 2 / 3 | NMR, desktop; no published gate fidelity; J couplings 697.4 Hz (31P-1H) / -128, 68, 49 Hz (19F) with CZ from 1/(2J) delays (`ezeos nmr`); launch prices from JPY 1,188,000 / JPY 7,920,000 (2022) | OpenQASM export |
 | D-Wave | Advantage2 | 4,400+ | annealing; FAU on-prem agreement USD 20M (2026-01-26) | `ezeos.annealing` + Ocean |
 | Pasqal | Orion Gamma | 140–200 | neutral atoms, analog mode only (the transpiler refuses it) | Pulser |
 

@@ -726,9 +726,12 @@ _add(Device(
 _add(Device(
     key="iqm_spark", vendor="IQM Quantum Computers", model="IQM Spark", qubits=5,
     topology_source="inferred",
-    topology_ref="IQM Spark page: '5 qubits, 4 couplers' (read 2026-12-18); the star shape is not "
-                 "stated there, it is the layout of the IQM-built VTT Q5 "
-                 "(https://qx.vtt.fi/docs/devices/q5.html, read 2026-12-18)",
+    topology_ref="IQM Spark page: '5 qubits, 4 couplers' (read 2026-12-18). IQM's paper on the Spark "
+                 "prototype, Ronkko et al., arXiv:2402.07315v2 / EPJ Quantum Technol. 11, 32 (2024): "
+                 "'a single central qubit connected to the four peripheral qubit through tunable "
+                 "couplers in star topology' (read 2026-12-20); the paper makes no claim about the "
+                 "commercial product, so the star stays an inference (also the IQM-built VTT Q5, "
+                 "https://qx.vtt.fi/docs/devices/q5.html)",
     technology="superconducting transmon", form="system", native_gates=IQM_NATIVE,
     topology=lambda: star(5), purchase="Full system, reported under EUR 1M",
     source="https://iqm.tech/products/iqm-spark/", sdk="iqm-client / Qiskit-on-IQM / Cirq-on-IQM",
@@ -987,9 +990,10 @@ _add(Device(
 ))
 _add(Device(
     key="spinq_gemini_mini", vendor="SpinQ", model="Gemini Mini", qubits=2,
-    topology_source="inferred",
-    topology_ref="SpinQ publishes no map; with two qubits the only pair must be coupled for its "
-                 "two-qubit gates",
+    topology_source="published",
+    topology_ref="Feng et al., arXiv:2310.09386 Fig. 49 (molecule table for 'Gemini and Gemini Mini'): "
+                 "dimethyl phosphite, qubits 31P and 1H with J = 697.4 Hz, so the only pair is coupled "
+                 "(read 2026-12-20; couplings in ezeos.nmr)",
     technology="NMR (room temperature, portable)", form="system", native_gates=NMR_NATIVE,
     topology=lambda: all_to_all(2), purchase="Portable; launched in Japan from JPY 1,188,000 (2022-12-15)",
     prices=(PricePoint(1_188_000, "JPY", "2022-12-15", "launch", "Gemini Mini (2 qubits), Switch Science",

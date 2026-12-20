@@ -26,7 +26,7 @@ def test_maps_by_source_partitions_the_catalog():
     assert set(groups) == set(D.TOPOLOGY_SOURCES)
     keys = [k for ks in groups.values() for k in ks]
     assert sorted(keys) == sorted(d.key for d in D.unique())
-    assert groups["inferred"] == ["iqm_spark", "iqm_radiance_20", "iqm_radiance_54", "spinq_gemini_mini"]
+    assert groups["inferred"] == ["iqm_spark", "iqm_radiance_20", "iqm_radiance_54"]
     assert set(groups["assumed"]) == {"quantware_soprano_d5", "quantware_contralto_d21", "quantware_tenor_d64",
                                       "iqm_radiance_150", "iqm_halocene_150"}
     assert groups["none"] == ["dwave_advantage2", "pasqal_orion"]
@@ -75,8 +75,7 @@ def test_topology_table_filters_and_rejects_unknown_source():
     assert rows["rigetti_cepheus_1_108q"] == ["published", "193", "107"]   # qubit 8 isolated
     assert rows["dwave_advantage2"] == ["none", "-", "-"]
     inferred = D.topology_table("inferred").splitlines()[1:]
-    assert [r.split()[0] for r in inferred] == ["iqm_spark", "iqm_radiance_20", "iqm_radiance_54",
-                                                "spinq_gemini_mini"]
+    assert [r.split()[0] for r in inferred] == ["iqm_spark", "iqm_radiance_20", "iqm_radiance_54"]
     with pytest.raises(KeyError):
         D.topology_table("vendor")
 

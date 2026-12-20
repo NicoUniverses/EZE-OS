@@ -2,6 +2,29 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.11] - 2026-12-20
+
+SpinQ's NMR desktops get their published J couplings and a CZ built from them, checked against the
+exact unitary; Gemini Mini's map is now cited and IQM Spark's star gets IQM's own paper (research
+by Grok, grok-research PR #125, sources re-read on 2026-12-20).
+
+### Added
+- `ezeos.nmr`: `JCoupling`, `couplings()` / `coupling()` with the published couplings of Gemini Mini
+  (31P-1H, J = 697.4 Hz; arXiv:2101.10017v2 Fig. 4 and arXiv:2310.09386 Fig. 49, which covers "Gemini
+  and Gemini Mini") and Triangulum (J12, J13, J23 = -128, 68, 49 Hz; arXiv:2202.02983).
+- `nmr.free_evolution()` (exactly `rzz(pi*J*t)` per coupled pair), `nmr.cz_delay_s()` = 1/(2|J|)
+  (717 us on Gemini Mini, under the paper's "about 800 us" CNOT) and `nmr.cz_sequence()`: delay, spin
+  echo on the spectators, then rz(-sign(J)*pi/2) on both qubits; equal to `cz` up to global phase on
+  every pair, and the tests show that without the echo or the Z corrections it is not a CZ.
+- `ezeos nmr [device]`: couplings and CZ delays; RF pulse lengths are not published and not counted.
+
+### Changed
+- SpinQ Gemini Mini: `topology_source` `inferred` -> `published` (arXiv:2310.09386 Fig. 49).
+- IQM Spark: `topology_ref` cites Ronkko et al., arXiv:2402.07315v2 / EPJ Quantum Technol. 11, 32
+  (2024), "a single central qubit connected to the four peripheral qubit through tunable couplers in
+  star topology". The paper describes the Spark prototype and makes no claim about the commercial
+  product, so the map stays `inferred`.
+
 ## [0.4.10] - 2026-12-19
 
 Failed couplers now follow IBM's own `operational` flag first; the error-1 rule stays only as a named

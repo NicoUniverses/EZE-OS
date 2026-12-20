@@ -52,6 +52,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     mp = sub.add_parser("maps", help="where each coupling map comes from (published, inferred, assumed)")
     mp.add_argument("--source", choices=list(TOPOLOGY_SOURCES), default=None, help="only this kind of map")
 
+    nm = sub.add_parser("nmr", help="published J couplings of an NMR device and the CZ delay 1/(2|J|)")
+    nm.add_argument("device", nargs="?", default="gemini_mini")
     i = sub.add_parser("info", help="show one device")
     i.add_argument("device")
 
@@ -122,6 +124,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(topology_table(args.source))
         for src, meaning in TOPOLOGY_SOURCES.items():
             print(f"{src}: {meaning}")
+        return 0
+    if args.cmd == "nmr":
+        from . import nmr
+        try:
+            print(nmr.report(args.device))
+        except KeyError as exc:
+            print(f"error: {exc.args[0]}", file=sys.stderr)
+            return 1
         return 0
     if args.cmd == "info":
         dev = get_device(args.device)
