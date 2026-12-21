@@ -2,6 +2,29 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.12] - 2026-12-21
+
+First step of minor-embedding for D-Wave annealers: Advantage2's Zephyr qubit graph, built from
+the topology definition and checked edge for edge against `dwave-graphs` 1.3.0 (research by Grok,
+grok-research PR #129; working-graph figures re-read in D-Wave's docs on 2026-12-21).
+
+### Added
+- `ezeos.zephyr`: `zephyr_edges(m, t)` with D-Wave's linear labels
+  `q = (((u*(2m+1)+w)*t+k)*2+j)*m+z`, `linear_index()` / `zephyr_index()`, `node_count()`
+  = 4tm(2m+1) and `edge_count()`; Z(12, 4) has 4800 qubits, 45864 couplers and maximum degree 20.
+  The tests compare SHA-256 digests of the edge lists with `dwave.graphs.zephyr_graph` 1.3.0 for
+  Z(1,1), Z(2,2), Z(3,4) and Z(12,4).
+- `ZephyrSolver` and `SOLVERS`: Advantage2_system1 (Z12, 4547 qubits / 40938 couplers after the
+  change of 2026-12-11), Advantage2_system2 (Z12, 4500 / 40228) and Advantage2_system4 (Z6, 1198 /
+  10463), from D-Wave's solver properties page; which qubits are missing is not stored.
+- `verify_embedding(embedding, source_edges, target_edges)`: empty, shared, disconnected or
+  off-graph chains and source edges without a coupler between their chains.
+- `ezeos zephyr [solver]`: ideal lattice against the published working graph.
+
+### Changed
+- D-Wave Advantage2: `topology_ref` points to the Zephyr graph; `topology_source` stays `none`
+  because it describes gate coupling maps, which an annealer does not have.
+
 ## [0.4.11] - 2026-12-20
 
 SpinQ's NMR desktops get their published J couplings and a CZ built from them, checked against the

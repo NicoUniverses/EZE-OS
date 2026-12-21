@@ -52,6 +52,6 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [ ] OpenQASM 3 parser (classical control, mid-circuit measurement)
 - [ ] Pulse-level export for QuantWare chips (Qblox, Quantum Machines, Zurich Instruments)
 - [ ] Error mitigation: readout calibration, zero-noise extrapolation
-- [ ] Minor-embedding for annealers (Chimera / Pegasus / Zephyr graphs)
+- [ ] Minor-embedding for annealers (Chimera / Pegasus / Zephyr graphs) (step 1 in 0.4.12: `ezeos.zephyr`, Zephyr Z(m, t) equal to `dwave-graphs` 1.3.0, Advantage2 working-graph sizes and `verify_embedding()`; next: a chain-finding embedder for small QUBOs on Zephyr, then Pegasus for Advantage)
 - [ ] Kernel: persistent job store, cost accounting per vendor, multi-user quotas
 - [ ] Validation runs on real hardware, published with raw data

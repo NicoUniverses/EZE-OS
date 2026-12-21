@@ -54,6 +54,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     nm = sub.add_parser("nmr", help="published J couplings of an NMR device and the CZ delay 1/(2|J|)")
     nm.add_argument("device", nargs="?", default="gemini_mini")
+    zp = sub.add_parser("zephyr", help="Zephyr graph of a D-Wave Advantage2 solver: ideal and working size")
+    zp.add_argument("solver", nargs="?", default="Advantage2_system1")
     i = sub.add_parser("info", help="show one device")
     i.add_argument("device")
 
@@ -124,6 +126,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(topology_table(args.source))
         for src, meaning in TOPOLOGY_SOURCES.items():
             print(f"{src}: {meaning}")
+        return 0
+    if args.cmd == "zephyr":
+        from . import zephyr
+        try:
+            print(zephyr.report(args.solver))
+        except KeyError as exc:
+            print(f"error: {exc.args[0]}", file=sys.stderr)
+            return 1
         return 0
     if args.cmd == "nmr":
         from . import nmr

@@ -127,7 +127,11 @@ and IBEX Q1 (fully connected) and SpinQ Triangulum (arXiv:2202.02983, all three 
 Inferred: IQM Spark (IQM gives "5 qubits, 4 couplers"; the star shape is that of the IQM-built
 [VTT Q5](https://qx.vtt.fi/docs/devices/q5.html)), Radiance 20 (Garnet), Radiance 54 (Aphrodite) and
 SpinQ Gemini Mini (two qubits). Assumed: the QuantWare D-line maps and the 10×15 shape of IQM Radiance 150
-and Halocene. D-Wave Advantage2 and Pasqal Orion Gamma have no gate coupling map.
+and Halocene. D-Wave Advantage2 and Pasqal Orion Gamma have no gate coupling map; Advantage2's qubit graph is the
+Zephyr lattice Z(12, 4) (4800 qubits, 45864 couplers, max degree 20), built by `ezeos.zephyr` and checked
+edge for edge against `dwave-graphs` 1.3.0. Advantage2_system1's working graph has 4547 qubits and 40938
+couplers ([D-Wave solver properties](https://docs.dwavequantum.com/en/latest/_sources/quantum_research/solver_properties_specific.rst.txt),
+change of 2026-12-11, read 2026-12-21).
 
 ## Coupling map of IQM Radiance 20
 

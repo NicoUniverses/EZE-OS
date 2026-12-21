@@ -1004,7 +1004,8 @@ _add(Device(
 _add(Device(
     key="dwave_advantage2", vendor="D-Wave", model="Advantage2", qubits=4400,
     topology_source="none",
-    topology_ref="annealer: programmed as QUBO/Ising through Ocean, no gate coupling map",
+    topology_ref="annealer: programmed as QUBO/Ising through Ocean, no gate coupling map; qubit "
+                 "graph Zephyr Z(12, 4) in ezeos.zephyr (D-Wave solver properties, read 2026-12-21)",
     technology="superconducting flux qubits, quantum annealing", form="annealer", native_gates=(),
     topology=lambda: [], purchase="On-premises purchase by agreement (FAU: USD 20M, 2026-01-26)",
     # Business Wire, 2026-01-26 (read 2026-12-19): Florida Atlantic University will "purchase and

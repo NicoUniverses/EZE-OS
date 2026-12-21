@@ -37,6 +37,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Backends | `ezeos.backends` | Adapters for IBM, Amazon Braket, IQM, IonQ, Quantinuum, and OpenQASM 3 export |
 | Kernel | `ezeos.kernel` | Jobs, priority scheduler, device resource manager, audit log |
 | Annealing | `ezeos.annealing` | QUBO and Ising models, exact and simulated-annealing solvers, D-Wave handoff |
+| Zephyr | `ezeos.zephyr` | Zephyr lattice Z(m, t) of D-Wave Advantage2 (equal to `dwave-graphs` 1.3.0), published working-graph sizes, minor-embedding checker (`ezeos zephyr`) |
 | Quantum queries | `ezeos.query` | QQL: SEARCH (Grover), OPTIMIZE (QAOA / annealing), SAMPLE; Doctrine-style builder |
 | Doctrine bridge | `bridges/doctrine-php` | PHP package on Doctrine DBAL: quantum queries over MySQL, PostgreSQL, SQLite ... |
 | Algorithms | `ezeos.algorithms` | Bell, GHZ, QFT, Bernstein-Vazirani, Deutsch-Jozsa, Grover, QPE, QAOA, VQE |
@@ -76,6 +77,7 @@ ezeos calibration props_miami.json --device nighthawk  # medians, failed coupler
 ezeos run grover:101 --device rigetti_novera --noisy
 ezeos transpile ghz:4 --device quantware_soprano_d5 --qasm3 > ghz.qasm
 ezeos anneal 0-1,1-2,2-3,3-0                    # MaxCut as a D-Wave style QUBO
+ezeos zephyr Advantage2_system1                 # Zephyr Z(12, 4): ideal vs working qubits and couplers
 ezeos stabilizer ghz:1000 --shots 8             # Clifford circuits far beyond state-vector size
 ```
 
@@ -109,7 +111,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
 | AQT | MARMOT (on-prem), IBEX Q1 (cloud) | 20 / 12 | trapped ion; natives R, RZ, RXX; MARMOT T1 1.165 s | qiskit-aqt-provider (`aqt`) / Amazon Braket |
 | SpinQ | Gemini Mini, Triangulum | 2 / 3 | NMR, desktop; no published gate fidelity; J couplings 697.4 Hz (31P-1H) / -128, 68, 49 Hz (19F) with CZ from 1/(2J) delays (`ezeos nmr`); launch prices from JPY 1,188,000 / JPY 7,920,000 (2022) | OpenQASM export |
-| D-Wave | Advantage2 | 4,400+ | annealing; FAU on-prem agreement USD 20M (2026-01-26) | `ezeos.annealing` + Ocean |
+| D-Wave | Advantage2 | 4,400+ | annealing on Zephyr Z(12, 4) (4547 working qubits on Advantage2_system1, `ezeos zephyr`); FAU on-prem agreement USD 20M (2026-01-26) | `ezeos.annealing` + Ocean |
 | Pasqal | Orion Gamma | 140–200 | neutral atoms, analog mode only (the transpiler refuses it) | Pulser |
 
 The vendor adapters have **not** been validated on physical hardware by this project yet.
