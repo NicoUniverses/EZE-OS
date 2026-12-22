@@ -97,7 +97,7 @@ def test_price_table_lists_every_point_by_date(capsys):
     lines = text.splitlines()
     assert lines[0].split()[:4] == ["KEY", "DATE", "KIND", "AMOUNT"]
     dates = [ln.split()[1] for ln in lines[1:]]
-    assert dates == sorted(dates) == ["2022-12-15", "2022-12-15", "2023-12-06", "2025-03-27",
+    assert dates == sorted(dates) == ["2022-12-15", "2022-12-15", "2022-12-15", "2023-12-06", "2025-03-27",
                                       "2025-09-30", "2026-01-26"]
     assert "from USD 900,000" in text and "EUR 13,000,000" in text
     assert "JPY 7,920,000" in text and "from JPY 1,188,000" in text and "USD 20,000,000" in text

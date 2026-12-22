@@ -28,7 +28,7 @@ def test_published_couplings():
     assert "2310.09386" in j.source and "2101.10017" in j.source
     tri = {c.pair: c.hz for c in nmr.couplings("triangulum")}
     assert tri == {(0, 1): -128.0, (0, 2): 68.0, (1, 2): 49.0}
-    assert set(nmr.nmr_devices()) == {"spinq_gemini_mini", "spinq_triangulum"}
+    assert set(nmr.nmr_devices()) == {"spinq_gemini", "spinq_gemini_mini", "spinq_triangulum"}
 
 
 def test_couplings_follow_the_device_maps():

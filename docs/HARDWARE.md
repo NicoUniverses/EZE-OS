@@ -96,10 +96,16 @@ props_miami.json --device nighthawk` prints the medians, the failed couplers and
 | Manufacturer | Model | Qubits | Technology | Price | Source |
 |---|---|---|---|---|---|
 | SpinQ (China) | Gemini Mini | 2 | NMR, room temperature | from JPY 1,188,000 at launch in Japan (2022-12-15, [PC Watch](https://pc.watch.impress.co.jp/docs/news/1463929.html)) | <https://www.spinquanta.com/> |
+| SpinQ | Gemini | 2 | NMR, room temperature | JPY 5,720,000 at launch in Japan (2022-12-15, [PC Watch](https://pc.watch.impress.co.jp/docs/news/1463929.html)) | <https://arxiv.org/abs/2101.10017> |
 | SpinQ | Triangulum | 3 | NMR, room temperature | JPY 7,920,000 at launch in Japan (2022-12-15, [PC Watch](https://pc.watch.impress.co.jp/docs/news/1463929.html)); discontinued at [Switch Science](https://www.switch-science.com/products/8680) (read 2026-12-19) | <https://www.spinquanta.com/> |
 
 SpinQ publishes no gate or readout fidelity for these machines (the Triangulum II page lists only
 algorithm fidelities: Grover 0.83, Deutsch 0.88), so since 0.3.12 their fidelity fields are `None`.
+Note (2026-12-22): SpinQ's [Gemini Mini technical spec page](https://spinquanta.com/technicalSpec/geminiMini)
+shows "0.99" and "0.98" for single- and two-qubit gate fidelity; it is being checked before the
+catalog changes. The same page gives T1 8 s and T2 200 ms, loaded in 0.4.13. Pulse widths and
+per-nucleus T1/T2 from SpinQ's papers (Gemini arXiv:2101.10017v2, Triangulum arXiv:2202.02983) are
+in `ezeos.nmr.SPINS`.
 Wherever a vendor publishes no fidelity, noise models and the kernel scheduler use the EZE OS
 planning values in `devices.PLANNING_FIDELITY` (1q 0.999, 2q 0.99, readout 0.98) through
 `Device.planning_fidelities()`; `Device.unpublished_fidelities()` lists the missing figures.

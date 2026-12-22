@@ -55,7 +55,8 @@ def test_unpublished_coherence_stays_none():
         assert d.t1_us is None and d.t2_us is None and d.readout_ns is None, key
     keys = {d.key for d in T.coherent_devices()}
     assert keys == {"rigetti_novera", "rigetti_cepheus_1_108q", "ionq_forte_enterprise", "aqt_marmot",
-                    "ibm_system_two_heron", "ibm_heron_r3", "ibm_nighthawk"}
+                    "ibm_system_two_heron", "ibm_heron_r3", "ibm_nighthawk",
+                    "spinq_triangulum", "spinq_gemini_mini"}  # NMR T1/T2 published (0.4.13)
 
 
 def test_spark_gate_times_and_fidelities():

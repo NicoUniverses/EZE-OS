@@ -2,6 +2,28 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.13] - 2026-12-22
+
+Published RF pulse widths and T1/T2 of SpinQ's NMR desktops, and SpinQ Gemini in the catalog
+(research by Grok, grok-research PR #133; every figure re-read in the primary source on 2026-12-22).
+
+### Added
+- `nmr.Spin` and `nmr.SPINS`: per-qubit 90-degree square pulse, T1 and T2 with source.
+  Gemini (arXiv:2101.10017v2): 31P 20 us, 7.2 s / 0.5 s; 1H 10 us, 4 s / 0.3 s. Triangulum
+  (arXiv:2202.02983): global 90-degree pulse 10 us, T1/T2 "about 7s and 0.2s". Gemini Mini
+  (SpinQ technical spec page): T1 8 s, T2 200 ms; pulse width not published.
+- `nmr.cz_duration_us()` (1/(2|J|) delay plus the two echo pi pulses), `nmr.cnot_duration_us()`
+  (CZ plus two 90-degree pulses on the target; the CNOT decomposition is checked against the exact
+  unitary, and Gemini's modelled 737 us sits under the paper's "about 800" us) and
+  `nmr.cz_dephasing()` (exp(-t/T2) per qubit during one CZ). `ezeos nmr` prints them.
+- SpinQ Gemini (`spinq_gemini`, alias `gemini`): 2 qubits, published map (arXiv:2101.10017v2
+  Fig. 4), launch price JPY 5,720,000 in Japan (2022-12-15, PC Watch).
+
+### Changed
+- Triangulum and Gemini Mini now carry device-wide T1/T2 (`timing.coherent_devices()` lists them).
+  Gemini keeps them `None` at device level because its two nuclei differ; the figures are in
+  `ezeos.nmr`.
+
 ## [0.4.12] - 2026-12-21
 
 First step of minor-embedding for D-Wave annealers: Advantage2's Zephyr qubit graph, built from

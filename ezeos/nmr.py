@@ -1,4 +1,4 @@
-"""J-coupling gates for SpinQ's NMR desktops (0.4.11).
+"""J-coupling gates and published pulse timing for SpinQ's NMR desktops (0.4.11, 0.4.13).
 
 In a liquid-state NMR processor the qubits are nuclear spins of one molecule and the two-qubit
 interaction is the scalar J coupling, always on. In the rotating frame the coupling term is
@@ -18,14 +18,27 @@ Published couplings (only figures with a public source):
 - SpinQ Triangulum: three 19F spins of C2F3I with J12, J13, J23 = -128, 68, 49 Hz
   (SpinQ, arXiv:2202.02983, read 2026-12-18).
 
-The delays below are lower bounds: they leave out the RF pulse lengths, which SpinQ does not
-publish.
+Published pulses and relaxation (0.4.13, :data:`SPINS`):
+
+- SpinQ Gemini (arXiv:2101.10017v2, read 2026-12-22): "Single-qubit 90 degree rotation gates can
+  be realized using square pulses of 20us and 10us for 31P and 1H, respectively" (III.2); "The 31P
+  spin has a T1 and T2 of 7.2 s and 0.5 s" and "The 1H spin has a T1 and T2 of 4 s and 0.3 s"
+  (III.1); "The time for a CNOT gate is about 800" us.
+- SpinQ Triangulum (arXiv:2202.02983, read 2026-12-22): "The global 90 degree rotation of the
+  three qubits can be realized using 10 us square pulses" (III.3); "The T1 and T2 for the 19F spins
+  are about 7s and 0.2s" (III.2).
+- SpinQ Gemini Mini (https://spinquanta.com/technicalSpec/geminiMini, read 2026-12-22): "8s(T1)",
+  "200ms(T2)" for the device; no pulse width is published, so its pulse fields stay None.
+
+``cz_delay_s`` alone is the free evolution; :func:`cz_duration_us` adds the echo pulses where
+the pulse widths are published. Pulses of other angles are scaled linearly from the 90-degree
+square pulse (fixed RF amplitude, rotation angle proportional to pulse length).
 """
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from .circuit import Circuit
 from .devices import get as get_device
@@ -62,6 +75,7 @@ _TRIANGULUM_SOURCE = "SpinQ, arXiv:2202.02983 (read 2026-12-18)"
 
 # Qubit 0 is 31P and qubit 1 is 1H on Gemini Mini; on Triangulum the qubits follow the paper's F1-F3.
 J_COUPLINGS: Dict[str, Tuple[JCoupling, ...]] = {
+    "spinq_gemini": (JCoupling(0, 1, 697.4, "31P-1H", _GEMINI_SOURCE),),
     "spinq_gemini_mini": (JCoupling(0, 1, 697.4, "31P-1H", _GEMINI_SOURCE),),
     "spinq_triangulum": (
         JCoupling(0, 1, -128.0, "19F-19F", _TRIANGULUM_SOURCE),
@@ -69,6 +83,93 @@ J_COUPLINGS: Dict[str, Tuple[JCoupling, ...]] = {
         JCoupling(1, 2, 49.0, "19F-19F", _TRIANGULUM_SOURCE),
     ),
 }
+
+
+@dataclass(frozen=True)
+class Spin:
+    """Published pulse width and relaxation of one NMR qubit; None where nothing is published."""
+
+    qubit: int
+    nucleus: str
+    pi2_us: Optional[float]   # 90-degree square pulse, microseconds
+    t1_s: Optional[float]
+    t2_s: Optional[float]
+    source: str
+    approximate: bool = False  # the source says "about"
+
+    def __post_init__(self) -> None:
+        for name in ("pi2_us", "t1_s", "t2_s"):
+            v = getattr(self, name)
+            if v is not None and (not math.isfinite(v) or v <= 0):
+                raise ValueError(f"{name} must be a positive number or None, got {v}")
+
+    def pulse_us(self, angle: float) -> float:
+        """Square-pulse length for a rotation of ``angle`` radians (linear in the angle)."""
+        if self.pi2_us is None:
+            raise ValueError(f"no published pulse width for qubit {self.qubit} ({self.nucleus})")
+        return abs(angle) / (math.pi / 2) * self.pi2_us
+
+
+_GEMINI_PULSES = "arXiv:2101.10017v2 III.1-III.2 (read 2026-12-22)"
+_TRIANGULUM_PULSES = "SpinQ, arXiv:2202.02983 III.2-III.3 (read 2026-12-22)"
+_GEMINI_MINI_SPEC = "https://spinquanta.com/technicalSpec/geminiMini (read 2026-12-22)"
+
+SPINS: Dict[str, Tuple[Spin, ...]] = {
+    "spinq_gemini": (Spin(0, "31P", 20.0, 7.2, 0.5, _GEMINI_PULSES),
+                     Spin(1, "1H", 10.0, 4.0, 0.3, _GEMINI_PULSES)),
+    "spinq_triangulum": tuple(Spin(q, "19F", 10.0, 7.0, 0.2, _TRIANGULUM_PULSES, approximate=True)
+                              for q in range(3)),
+    # one device-wide T1/T2 on the spec page, repeated on both spins
+    "spinq_gemini_mini": (Spin(0, "31P", None, 8.0, 0.2, _GEMINI_MINI_SPEC),
+                          Spin(1, "1H", None, 8.0, 0.2, _GEMINI_MINI_SPEC)),
+}
+
+# Whole-gate durations the vendor publishes, in microseconds, to check the model against.
+PUBLISHED_CNOT_US: Dict[str, float] = {"spinq_gemini": 800.0}  # "about 800", arXiv:2101.10017v2
+
+
+def spins(device: str) -> Tuple[Spin, ...]:
+    """Published pulse/relaxation data of each qubit of an NMR device; KeyError if none."""
+    key = get_device(device).key
+    if key not in SPINS:
+        raise KeyError(f"no published pulse data for '{device}' (NMR devices: {', '.join(SPINS)})")
+    return SPINS[key]
+
+
+def cz_duration_us(device: str, a: int, b: int) -> float:
+    """Wall time of :func:`cz_sequence`: the 1/(2|J|) delay plus the two echo X pulses.
+
+    The X (180-degree) pulses on the spectators run in parallel, so each costs the longest
+    spectator pi pulse; the closing Z rotations are frame changes and take no time. ValueError
+    when a spectator's pulse width is not published.
+    """
+    j = coupling(device, a, b)
+    sp = [s for s in spins(device) if s.qubit not in (a, b)]
+    echo = max((s.pulse_us(math.pi) for s in sp), default=0.0)
+    return j.cz_delay_s() * 1e6 + 2 * echo
+
+
+def cnot_duration_us(device: str, control: int, target: int) -> float:
+    """CNOT = (I x H) CZ (I x H): the CZ plus two 90-degree pulses on the target."""
+    tgt = [s for s in spins(device) if s.qubit == target]
+    if not tgt:
+        raise KeyError(f"'{device}' has no qubit {target}")
+    return cz_duration_us(device, control, target) + 2 * tgt[0].pulse_us(math.pi / 2)
+
+
+def cz_dephasing(device: str, a: int, b: int) -> Dict[int, float]:
+    """exp(-t/T2) on each qubit of the device during one CZ of ``a``, ``b``.
+
+    The T2 coherence factor every qubit keeps after the CZ's wall time; ValueError if a pulse
+    width or a T2 needed for it is not published.
+    """
+    t_s = cz_duration_us(device, a, b) * 1e-6
+    out: Dict[int, float] = {}
+    for s in spins(device):
+        if s.t2_s is None:
+            raise ValueError(f"no published T2 for qubit {s.qubit} of '{device}'")
+        out[s.qubit] = math.exp(-t_s / s.t2_s)
+    return out
 
 
 def couplings(device: str) -> Tuple[JCoupling, ...]:
@@ -142,7 +243,25 @@ def report(device: str) -> str:
     for j in couplings(device):
         lines.append(f"{j.pair[0]}-{j.pair[1]:<6}{j.nuclei:<10}{j.hz:>10.1f}{j.cz_delay_s() * 1e6:>13.1f}")
     lines.append(f"source: {couplings(device)[0].source}")
-    lines.append("delays exclude RF pulse lengths, which SpinQ does not publish")
+    key = get_device(device).key
+    if key in SPINS:
+        lines.append(f"{'qubit':<7}{'nucleus':<9}{'90deg (us)':>11}{'T1 (s)':>8}{'T2 (s)':>8}")
+        for s in SPINS[key]:
+            pw = f"{s.pi2_us:g}" if s.pi2_us is not None else "n/p"
+            t1 = f"{s.t1_s:g}" if s.t1_s is not None else "n/p"
+            t2 = f"{s.t2_s:g}" if s.t2_s is not None else "n/p"
+            lines.append(f"{s.qubit:<7}{s.nucleus:<9}{pw:>11}{t1:>8}{t2:>8}")
+        lines.append(f"pulses: {SPINS[key][0].source}")
+        try:
+            for j in couplings(device):
+                lines.append(f"CZ {j.pair[0]}-{j.pair[1]} with echo pulses: "
+                             f"{cz_duration_us(device, *j.pair):.1f} us")
+        except ValueError:
+            lines.append("CZ wall time: pulse widths not published (n/p), delay only")
+        if key in PUBLISHED_CNOT_US:
+            lines.append(f"published CNOT: about {PUBLISHED_CNOT_US[key]:g} us")
+    else:
+        lines.append("delays exclude RF pulse lengths, which SpinQ does not publish")
     return "\n".join(lines)
 
 

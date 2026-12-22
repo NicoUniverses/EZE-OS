@@ -986,6 +986,11 @@ _add(Device(
     prices=(PricePoint(7_920_000, "JPY", "2022-12-15", "launch", "Triangulum (3 qubits), Switch Science",
                        _SPINQ_LAUNCH_SOURCE),),
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
+    # SpinQ, arXiv:2202.02983 III.2: "The T1 and T2 for the 19F spins are about 7s and 0.2s"
+    # (approximate, same for the three spins; how T2 was measured is not stated). The 10 us global
+    # 90-degree pulse is in ezeos.nmr: the paper runs every gate as one GRAPE pulse, so no single
+    # 1q/2q gate time is published.
+    t1_us=7e6, t2_us=0.2e6,
     notes="Educational device; no entanglement advantage.", aliases=("triangulum",),
 ))
 _add(Device(
@@ -999,7 +1004,29 @@ _add(Device(
     prices=(PricePoint(1_188_000, "JPY", "2022-12-15", "launch", "Gemini Mini (2 qubits), Switch Science",
                        _SPINQ_LAUNCH_SOURCE, starting_at=True),),
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
+    # SpinQ technical spec page (https://spinquanta.com/technicalSpec/geminiMini, read 2026-12-22):
+    # "8s(T1)" and "200ms(T2)", one figure for the device (not per nucleus). Pulse widths are not
+    # published there.
+    t1_us=8e6, t2_us=0.2e6,
     notes="Cheapest quantum computer on the market; educational.", aliases=("gemini_mini",),
+))
+# SpinQ Gemini: same molecule as Gemini Mini (dimethyl phosphite, 31P and 1H, J = 697.4 Hz;
+# arXiv:2310.09386 Fig. 49 covers "Gemini and Gemini Mini"). SpinQ's paper on this machine,
+# arXiv:2101.10017v2 III.1, gives T1/T2 per nucleus (31P 7.2 s / 0.5 s, 1H 4 s / 0.3 s) and III.2
+# 90-degree square pulses of 20 us (31P) and 10 us (1H); since the two qubits differ, the
+# per-nucleus figures live in ezeos.nmr and the device-wide t1/t2 and gate times stay None.
+_add(Device(
+    key="spinq_gemini", vendor="SpinQ", model="Gemini", qubits=2,
+    topology_source="published",
+    topology_ref="SpinQ, arXiv:2101.10017v2 Fig. 4: dimethyl phosphite, qubits 31P and 1H with "
+                 "J = 697.4 Hz, so the only pair is coupled (read 2026-12-22; couplings in ezeos.nmr)",
+    technology="NMR (room temperature, desktop)", form="system", native_gates=NMR_NATIVE,
+    topology=lambda: all_to_all(2), purchase="Desktop; launched in Japan at JPY 5,720,000 (2022-12-15)",
+    prices=(PricePoint(5_720_000, "JPY", "2022-12-15", "launch", "Gemini (2 qubits), Switch Science",
+                       _SPINQ_LAUNCH_SOURCE),),
+    source="https://arxiv.org/abs/2101.10017", sdk="SpinQit; EZE OS emits OpenQASM 2",
+    notes="Educational and research desktop, ~1 T permanent magnets (arXiv:2101.10017).",
+    aliases=("gemini",),
 ))
 _add(Device(
     key="dwave_advantage2", vendor="D-Wave", model="Advantage2", qubits=4400,
