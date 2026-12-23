@@ -38,6 +38,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Kernel | `ezeos.kernel` | Jobs, priority scheduler, device resource manager, audit log |
 | Annealing | `ezeos.annealing` | QUBO and Ising models, exact and simulated-annealing solvers, D-Wave handoff |
 | Zephyr | `ezeos.zephyr` | Zephyr lattice Z(m, t) of D-Wave Advantage2 (equal to `dwave-graphs` 1.3.0), published working-graph sizes, minor-embedding checker (`ezeos zephyr`) |
+| Pegasus | `ezeos.pegasus` | Pegasus lattice P(m) of D-Wave Advantage (equal to `dwave-graphs` 1.3.0), Advantage_system6 working-graph size and change log (`ezeos pegasus`) |
 | Quantum queries | `ezeos.query` | QQL: SEARCH (Grover), OPTIMIZE (QAOA / annealing), SAMPLE; Doctrine-style builder |
 | Doctrine bridge | `bridges/doctrine-php` | PHP package on Doctrine DBAL: quantum queries over MySQL, PostgreSQL, SQLite ... |
 | Algorithms | `ezeos.algorithms` | Bell, GHZ, QFT, Bernstein-Vazirani, Deutsch-Jozsa, Grover, QPE, QAOA, VQE |
@@ -78,6 +79,7 @@ ezeos run grover:101 --device rigetti_novera --noisy
 ezeos transpile ghz:4 --device quantware_soprano_d5 --qasm3 > ghz.qasm
 ezeos anneal 0-1,1-2,2-3,3-0                    # MaxCut as a D-Wave style QUBO
 ezeos zephyr Advantage2_system1                 # Zephyr Z(12, 4): ideal vs working qubits and couplers
+ezeos pegasus Advantage_system6                 # Pegasus P(16): 5640-qubit fabric, 5612 working
 ezeos stabilizer ghz:1000 --shots 8             # Clifford circuits far beyond state-vector size
 ```
 

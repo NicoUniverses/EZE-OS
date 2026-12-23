@@ -137,7 +137,10 @@ and Halocene. D-Wave Advantage2 and Pasqal Orion Gamma have no gate coupling map
 Zephyr lattice Z(12, 4) (4800 qubits, 45864 couplers, max degree 20), built by `ezeos.zephyr` and checked
 edge for edge against `dwave-graphs` 1.3.0. Advantage2_system1's working graph has 4547 qubits and 40938
 couplers ([D-Wave solver properties](https://docs.dwavequantum.com/en/latest/_sources/quantum_research/solver_properties_specific.rst.txt),
-change of 2026-12-11, read 2026-12-21).
+change of 2026-12-11, read 2026-12-21). The earlier Advantage generation uses the Pegasus lattice P(16) (5640 qubits,
+40484 couplers, max degree 15), built by `ezeos.pegasus` and checked against `dwave-graphs` 1.3.0;
+Advantage_system6, the only Pegasus solver on the same page, has 5612 working qubits and 40088 couplers
+(read 2026-12-23).
 
 ## Coupling map of IQM Radiance 20
 

@@ -2,6 +2,25 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.14] - 2026-12-23
+
+Pegasus graph of D-Wave Advantage, step 2 of minor-embedding in the ROADMAP (research by Grok,
+grok-research PR #138; source code of dwave-graphs 1.3.0 and D-Wave's solver page re-read on
+2026-12-23).
+
+### Added
+- `ezeos.pegasus`: Pegasus lattice P(m) with D-Wave's linear qubit labels
+  (`q = ((u*m + w)*12 + k)*(m-1) + z`), `pegasus_edges()` and `pegasus_nodes()` with
+  `fabric_only` and the 8 preconfigured `offsets_index` sets. Checked edge for edge and node for
+  node against `dwave.graphs.pegasus_graph` 1.3.0 (SHA-256 of the edge lists in the tests);
+  P(16) has 5640 qubits, 40484 couplers and maximum degree 15.
+- `pegasus.SOLVERS`: Advantage_system6, the only Pegasus solver on D-Wave's Per-QPU Solver
+  Properties page (read 2026-12-23): P16, 5612 qubits, 40088 couplers, with the working-graph
+  change log (qubits 104, 119 removed 2024-02-28; 727, 742 removed 2023-05-31; renamed from
+  Advantage_system6.4 on 2026-05-27). The other 24 missing qubits are not listed there and are
+  not guessed.
+- `ezeos pegasus [solver]`; `zephyr.verify_embedding()` works unchanged on Pegasus graphs.
+
 ## [0.4.13] - 2026-12-22
 
 Published RF pulse widths and T1/T2 of SpinQ's NMR desktops, and SpinQ Gemini in the catalog

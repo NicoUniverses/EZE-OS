@@ -56,6 +56,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     nm.add_argument("device", nargs="?", default="gemini_mini")
     zp = sub.add_parser("zephyr", help="Zephyr graph of a D-Wave Advantage2 solver: ideal and working size")
     zp.add_argument("solver", nargs="?", default="Advantage2_system1")
+    pg = sub.add_parser("pegasus", help="Pegasus graph of a D-Wave Advantage solver: ideal fabric, working size, change log")
+    pg.add_argument("solver", nargs="?", default="Advantage_system6")
     i = sub.add_parser("info", help="show one device")
     i.add_argument("device")
 
@@ -127,10 +129,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         for src, meaning in TOPOLOGY_SOURCES.items():
             print(f"{src}: {meaning}")
         return 0
-    if args.cmd == "zephyr":
-        from . import zephyr
+    if args.cmd in ("zephyr", "pegasus"):
+        from . import pegasus, zephyr
         try:
-            print(zephyr.report(args.solver))
+            print((zephyr if args.cmd == "zephyr" else pegasus).report(args.solver))
         except KeyError as exc:
             print(f"error: {exc.args[0]}", file=sys.stderr)
             return 1
