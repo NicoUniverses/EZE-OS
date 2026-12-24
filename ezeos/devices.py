@@ -245,6 +245,16 @@ def nighthawk_r1() -> List[Edge]:
     return grid(12, 10)
 
 
+# IBM Nighthawk r2 (ibm_phoenix) as IBM ships it in qiskit-ibm-runtime 0.53.0 (PyPI wheel uploaded
+# 2026-12-18, qiskit_ibm_runtime/fake_provider/backends/phoenix/conf_phoenix.json, 17,118 bytes, git blob
+# c4db20f091c5e9df0cfb51759ccda0f052ba38d8, read 2026-12-24): processor_type Nighthawk revision 2,
+# online_date 2026-07-28, 436 directed edges = 218 couplers, the same pairs as ibm_miami, so again
+# exactly ``grid(12, 10)``. basis_gates there: ["cz", "id", "rz", "sx", "x", "xslow"].
+def nighthawk_r2() -> List[Edge]:
+    """Coupling map of IBM Nighthawk r2 (``ibm_phoenix``): the r1 lattice, 12 rows of 10, 218 couplers."""
+    return nighthawk_r1()
+
+
 # --------------------------------------------------------------------------
 # device model
 # --------------------------------------------------------------------------
@@ -303,6 +313,10 @@ BENCHMARK_METRICS: Dict[str, str] = {
     "q_score": "Q-score, size of the largest max-cut problem solved above threshold",
     "ghz_qubits": "qubits in a GHZ state prepared with fidelity above 0.5",
     "fidelity_2q_max": "best two-qubit gate fidelity on the device",
+    # IBM's names, quantum.cloud.ibm.com/docs/en/guides/qpu-information (read 2026-12-24)
+    "clops_h": "CLOPS_h as IBM names it: layers per second of a hardware-aware 100x100 circuit",
+    "mcps": "maximum circuits per second (IBM), including measurement, reset and reinitialization",
+    "eplg": "error per layered gate (IBM '2Q error (layered)') in a chain of 100 qubits",
 }
 BENCHMARK_BASES = ("measured", "typical")
 
@@ -337,6 +351,8 @@ class Benchmark:
             raise ValueError("a benchmark value must be positive")
         if self.metric == "fidelity_2q_max" and self.value > 1:
             raise ValueError("a fidelity is at most 1")
+        if self.metric == "eplg" and self.value >= 1:
+            raise ValueError("an error per layered gate is below 1")
         if self.metric == "quantum_volume" and self.qv_width() is None:
             raise ValueError(f"quantum volume must be a power of two, got {self.value}")
         y, m, d = (int(x) for x in self.as_of.split("-"))
@@ -720,6 +736,43 @@ _add(Device(
           "0.52.1; qubit k is IBM's qubit k; figures are medians of one ibm_miami calibration "
           "(props_miami.json, 2026-04-17), live values come from backend.properties()",
     aliases=("nighthawk", "ibm_miami"),
+))
+# IBM Nighthawk r2, first system ibm_phoenix (processor_type Nighthawk revision 2, online 2026-07-28), from
+# IBM's own data in qiskit-ibm-runtime 0.53.0 (see nighthawk_r2()). Same map as r1. Its basis adds
+# "xslow", a 1000 ns gate whose definition in conf_phoenix.json is empty ("gate xslow q0 {}"); IBM's file
+# does not say what it does, so EZE OS never emits it and keeps IBM_NATIVE. Medians of IBM's calibration
+# props_phoenix.json (last_update_date 2026-11-22, 785,064 bytes, blob e82ac4c6..., read 2026-12-24 with
+# ezeos.calibration): SX error 2.37e-4, CZ error 1.76e-3, readout error 4.64e-3, T1 179.9 µs, T2 148.9 µs,
+# SX 40 ns, CZ 68 ns, readout 1340 ns. Qubit 17 has no T1/T2 and readout error 0.489, and its couplers
+# 7-17, 16-17, 17-18, 17-27 plus 8-18 and 62-63 are reported with error 1 (calibration.working_device()).
+# System figures: clops_h 1975000 and mcps 109661 in conf_phoenix.json; IBM's dashboard (read by Grok
+# on 2026-12-23, grok-research PR #140, and confirmed by the EZE OS verifier the same day, PR #144) shows
+# CLOPS 2.0M, MCPS 109.7 kHz and 2Q error (layered) 2.644E-3.
+IBM_PHOENIX_CONF = ("qiskit-ibm-runtime 0.53.0, fake_provider/backends/phoenix/conf_phoenix.json "
+                    "(wheel of 2026-12-18, read 2026-12-24)")
+_PHOENIX_BENCH = (
+    Benchmark("clops_h", 1975000, "measured", "2026-12-18",
+              "https://pypi.org/project/qiskit-ibm-runtime/0.53.0/ (conf_phoenix.json)"),
+    Benchmark("mcps", 109661, "measured", "2026-12-18",
+              "https://pypi.org/project/qiskit-ibm-runtime/0.53.0/ (conf_phoenix.json)"),
+    Benchmark("eplg", 2.644e-3, "measured", "2026-12-23",
+              "https://quantum.cloud.ibm.com/computers?system=ibm_phoenix"),
+)
+_add(Device(
+    key="ibm_nighthawk_r2", vendor="IBM", model="Quantum Nighthawk r2 (ibm_phoenix)", qubits=120,
+    topology_source="published", topology_ref=IBM_PHOENIX_CONF,
+    technology="superconducting transmon, square lattice, 218 tunable couplers", form="cloud",
+    native_gates=IBM_NATIVE, topology=nighthawk_r2,
+    purchase="Cloud access through IBM Quantum Platform (Premium and Flex plans); no public price",
+    source="https://www.ibm.com/quantum/blog/nighthawk-r2",
+    sdk="Qiskit + qiskit-ibm-runtime",
+    fidelity_1q=0.99976, fidelity_2q=0.99824, fidelity_readout=0.99536,
+    t1_us=180.0, t2_us=149.0, gate_time_1q_ns=40.0, gate_time_2q_ns=68.0, readout_ns=1340.0,
+    benchmarks=_PHOENIX_BENCH,
+    notes="map and natives (cz, rz, sx, x; xslow not used) of ibm_phoenix from conf_phoenix.json, "
+          "qiskit-ibm-runtime 0.53.0; figures are medians of one ibm_phoenix calibration "
+          "(props_phoenix.json, 2026-11-22), live values come from backend.properties()",
+    aliases=("nighthawk_r2", "ibm_phoenix"),
 ))
 
 # --- full on-premises systems --------------------------------------------

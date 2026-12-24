@@ -2,6 +2,26 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.15] - 2026-12-24
+
+IBM Nighthawk r2 (`ibm_phoenix`) from IBM's own data in qiskit-ibm-runtime 0.53.0 (radar by Grok,
+grok-research PR #140; dashboard figures confirmed by the EZE OS verifier in PR #144; wheel files
+re-read on 2026-12-24 with the git blobs given in the task).
+
+### Added
+- `devices.nighthawk_r2()`: coupling map of `conf_phoenix.json`, 218 couplers, identical to r1
+  (SHA-256 of IBM's pair list in the tests).
+- Catalog entry `ibm_nighthawk_r2` (aliases `ibm_phoenix`, `nighthawk_r2`): natives cz, rz, sx, x
+  (IBM's undefined `xslow` is not used); medians of `props_phoenix.json` (2026-11-22): 1q 99.976 %,
+  CZ 99.824 %, readout 99.536 %, T1 180 µs, T2 149 µs, SX 40 ns, CZ 68 ns, readout 1340 ns.
+- Benchmark metrics with IBM's definitions: `clops_h`, `mcps` and `eplg` (EPLG must be below 1).
+  Nighthawk r2: CLOPS_h 1,975,000 and MCPS 109,661 (`conf_phoenix.json`), EPLG 2.644e-3 (IBM
+  dashboard, 2026-12-23).
+
+### Tests
+- Map hash, catalog values against the medians, benchmarks, working device with the six failed
+  couplers of the snapshot (qubit 17 isolated), routing around them and exact-unitary transpilation.
+
 ## [0.4.14] - 2026-12-23
 
 Pegasus graph of D-Wave Advantage, step 2 of minor-embedding in the ROADMAP (research by Grok,

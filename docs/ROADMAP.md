@@ -42,7 +42,8 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [x] IBM's `operational` flag read before the `gate_error >= 1` heuristic (`Calibration.faulty_qubits()`, `failure_source()`; faulty qubits dropped by `working_device()`); dated launch prices for SpinQ Triangulum and Gemini Mini (JPY) and D-Wave's USD 20M FAU agreement (0.4.10)
 - [x] SpinQ J couplings and a CZ from the J coupling with spin echo (`ezeos.nmr`, `ezeos nmr`, checked against the exact unitary); Gemini Mini's map published (arXiv:2310.09386 Fig. 49); IQM Spark's star cited from IQM's prototype paper arXiv:2402.07315 (still `inferred`: no claim on the commercial product) (0.4.11)
 - [x] SpinQ pulse widths and T1/T2 (`nmr.SPINS`, `cz_duration_us`, `cnot_duration_us`, `cz_dephasing`), Triangulum and Gemini Mini T1/T2 in the catalog, SpinQ Gemini added (0.4.13)
-- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, IQM Spark's star on the commercial product; Nighthawk r2 (`ibm_phoenix`) once it ships in a qiskit-ibm-runtime release
+- [ ] Other assumed maps still to source: QuantWare (star, 3×7, 8×8), IQM Radiance 150 and Halocene shapes, IQM Spark's star on the commercial product
+- [x] IBM Nighthawk r2 (`ibm_nighthawk_r2`, `ibm_phoenix`) from `conf_phoenix.json` / `props_phoenix.json` in qiskit-ibm-runtime 0.53.0: same 218-coupler map as r1 (`nighthawk_r2()`), calibration medians, and IBM's system metrics CLOPS_h, MCPS and EPLG as benchmarks (0.4.15)
 
 ## Next
 - [ ] QQL: COUNT (quantum counting), JOIN of two tables, Doctrine ORM repository helpers

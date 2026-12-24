@@ -80,7 +80,8 @@ def test_benchmark_lookup_rejects_unknown_metric():
 
 def test_every_catalog_benchmark_is_consistent_and_sourced():
     with_bench = [d for d in D.unique() if d.benchmarks]
-    assert {d.key for d in with_bench} == {"iqm_radiance_20", "iqm_radiance_54", "iqm_radiance_150"}
+    assert {d.key for d in with_bench} == {"iqm_radiance_20", "iqm_radiance_54", "iqm_radiance_150",
+                                          "ibm_nighthawk_r2"}
     for d in D.unique():
         assert d.benchmark_problems() == [], d.key
         for b in d.benchmarks:
@@ -108,7 +109,8 @@ def test_benchmark_problems_catch_inconsistent_entries():
 def test_benchmark_table_and_cli(capsys):
     lines = D.benchmark_table().splitlines()
     assert lines[0].split() == ["KEY", "METRIC", "VALUE", "BASIS", "AS", "OF"]
-    assert len(lines) == 1 + 5 + 5 + 4
+    assert len(lines) == 1 + 3 + 5 + 5 + 4
+    assert any(ln.split()[:3] == ["ibm_nighthawk_r2", "eplg", "0.002644"] for ln in lines)
     assert any(ln.split()[:3] == ["iqm_radiance_54", "quantum_volume", "64"] for ln in lines)
     assert any(ln.split()[:4] == ["iqm_radiance_150", "quantum_volume", ">=", "32"] for ln in lines)
     assert main(["benchmarks"]) == 0

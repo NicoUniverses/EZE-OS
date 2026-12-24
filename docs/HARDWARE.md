@@ -50,6 +50,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | Manufacturer | Model | Qubits | Technology | Access | Source |
 |---|---|---|---|---|---|
 | Rigetti | Cepheus-1-108Q | 108 | superconducting, twelve 9-qubit chiplets (3×4), tunable couplers; median 2q fidelity 99.5 % over 108 qubits, 99.6 % on an 80-qubit and 99.7 % on a 50-qubit sublattice (Rigetti Q3 2026 results, 2026-11-10; 99.1 % at launch, ~60 ns); median 1q 99.9 % (Rigetti, 2026-04-07) | Amazon Braket, general availability 2026-04-07; no public price | <https://www.nasdaq.com/press-release/rigetti-announces-general-availability-108-qubit-system-2026-04-07>, <https://www.globenewswire.com/news-release/2026/11/10/3400214/0/en/rigetti-computing-reports-third-quarter-2026-financial-results.html>, <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-rigetti-cepheus-1-108q-superconducting-device/> |
+| IBM | Quantum Nighthawk r2 (`ibm_phoenix`) | 120 | superconducting, same 218-coupler map as r1; medians of the `ibm_phoenix` calibration of 2026-11-22: 1q (SX) 99.976 %, CZ 99.824 %, readout 99.536 %, T1 180 µs, T2 149 µs, CZ 68 ns; CLOPS_h 1,975,000, MCPS 109,661, EPLG 2.644×10⁻³ | IBM Quantum Platform (Premium and Flex plans); no public price | qiskit-ibm-runtime 0.53.0 `conf_phoenix.json` / `props_phoenix.json` (read 2026-12-24) |
 | IBM | Quantum Nighthawk (first QPU `ibm_miami`; Nighthawk r2 since 2026-08-31) | 120 | superconducting, square lattice, 218 couplers, most qubits with four neighbours; no Nighthawk fidelity on IBM's web pages ("Heron-class"); medians of the `ibm_miami` calibration of 2026-04-17: 1q (SX) 99.980 %, CZ 99.702 %, readout 98.212 %, T1 330 µs, T2 242 µs, CZ 138 ns | IBM Quantum Platform (Premium and Flex plans); no public price | <https://www.ibm.com/quantum/blog/nighthawk-r2>, <https://www.ibm.com/quantum/blog/whats-new-q4-2025> (read 2026-12-02) |
 | IBM | Heron r3 (`ibm_boston`; also `ibm_pittsburgh`, `ibm_aachen`) | 156 | superconducting, same 176-coupler heavy-hex map and natives as Heron r2; medians of the `ibm_boston` calibration of 2026-04-17: 1q (SX) 99.986 %, CZ 99.873 %, readout 99.487 %, T1 292 µs, T2 353 µs | IBM Quantum Platform; no public price | <https://quantum.cloud.ibm.com/docs/en/guides/processor-types>, `props_boston.json` in [qiskit-ibm-runtime 0.52.1](https://pypi.org/project/qiskit-ibm-runtime/0.52.1/) (read 2026-12-07) |
 | AQT | IBEX Q1 | 12 | trapped ion (Ca+), fully connected; natives R, RZ, RXX; 2q fidelity 97.7 % average over all pairs (AWS, 2025-11-18). AQT's purchasable rack is MARMOT | Amazon Braket; no public price | <https://aws.amazon.com/blogs/quantum-computing/amazon-braket-launches-trapped-ion-quantum-computer-from-alpine-quantum-technologies> |
@@ -74,6 +75,17 @@ also exposes RX(θ). That is the IBM set EZE OS uses. The same paper reports, "a
 median CZ error of ~1.5×10⁻³, SX error ~2.1×10⁻⁴ and readout assignment error ~6.5×10⁻³; these describe one
 device on one date and are not IBM figures, so the fidelity fields stay empty. Check `backend.target`
 before a real run.
+
+Since 0.4.15 Nighthawk r2 has its own entry, `ibm_nighthawk_r2` (aliases `ibm_phoenix`, `nighthawk_r2`), from
+IBM's data in qiskit-ibm-runtime 0.53.0 (PyPI wheel of 2026-12-18, read 2026-12-24): `conf_phoenix.json`
+says processor_type Nighthawk revision 2, online 2026-07-28, and has the same 218 couplers as `ibm_miami`
+(`devices.nighthawk_r2()`). Its basis gates are `cz, id, rz, sx, x, xslow`; `xslow` is a 1000 ns gate with an
+empty definition in the file, so EZE OS does not use it. Medians of `props_phoenix.json` (2026-11-22): SX error
+2.37×10⁻⁴, CZ error 1.76×10⁻³, readout error 4.64×10⁻³, T1 179.9 µs, T2 148.9 µs, SX 40 ns, CZ 68 ns,
+readout 1340 ns. Qubit 17 has no T1/T2 and its four couplers, plus 8-18 and 62-63, are reported with error 1;
+`calibration.working_device()` leaves qubit 17 isolated. System metrics, with IBM's definitions (QPU
+information guide): `clops_h` 1,975,000 and `mcps` 109,661 from `conf_phoenix.json`, and EPLG ("2Q error
+(layered)") 2.644×10⁻³ from IBM's dashboard (read 2026-12-23, checked by the EZE OS verifier the same day).
 
 `ezeos.calibration` reads IBM's BackendProperties format (`backend.properties().to_dict()` or the
 `props_<name>.json` files of the qiskit-ibm-runtime fake backends), takes the median of every figure and
