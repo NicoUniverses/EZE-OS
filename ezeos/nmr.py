@@ -27,8 +27,9 @@ Published pulses and relaxation (0.4.13, :data:`SPINS`):
 - SpinQ Triangulum (arXiv:2202.02983, read 2026-12-22): "The global 90 degree rotation of the
   three qubits can be realized using 10 us square pulses" (III.3); "The T1 and T2 for the 19F spins
   are about 7s and 0.2s" (III.2).
-- SpinQ Gemini Mini (https://spinquanta.com/technicalSpec/geminiMini, read 2026-12-22): "8s(T1)",
-  "200ms(T2)" for the device; no pulse width is published, so its pulse fields stay None.
+- SpinQ Gemini Mini (https://www.spinq.com/en/technical-spec/spinq-gemini-mini, read 2026-12-25):
+  "~3s(T₁)；~150ms(T₂)" for the device; no pulse width is published, so its pulse fields stay None.
+  (0.4.13 loaded 8 s / 200 ms from an undated older copy at spinquanta.com; corrected in 0.4.16.)
 
 ``cz_delay_s`` alone is the free evolution; :func:`cz_duration_us` adds the echo pulses where
 the pulse widths are published. Pulses of other angles are scaled linearly from the 90-degree
@@ -112,7 +113,7 @@ class Spin:
 
 _GEMINI_PULSES = "arXiv:2101.10017v2 III.1-III.2 (read 2026-12-22)"
 _TRIANGULUM_PULSES = "SpinQ, arXiv:2202.02983 III.2-III.3 (read 2026-12-22)"
-_GEMINI_MINI_SPEC = "https://spinquanta.com/technicalSpec/geminiMini (read 2026-12-22)"
+_GEMINI_MINI_SPEC = "https://www.spinq.com/en/technical-spec/spinq-gemini-mini (read 2026-12-25)"
 
 SPINS: Dict[str, Tuple[Spin, ...]] = {
     "spinq_gemini": (Spin(0, "31P", 20.0, 7.2, 0.5, _GEMINI_PULSES),
@@ -120,8 +121,8 @@ SPINS: Dict[str, Tuple[Spin, ...]] = {
     "spinq_triangulum": tuple(Spin(q, "19F", 10.0, 7.0, 0.2, _TRIANGULUM_PULSES, approximate=True)
                               for q in range(3)),
     # one device-wide T1/T2 on the spec page, repeated on both spins
-    "spinq_gemini_mini": (Spin(0, "31P", None, 8.0, 0.2, _GEMINI_MINI_SPEC),
-                          Spin(1, "1H", None, 8.0, 0.2, _GEMINI_MINI_SPEC)),
+    "spinq_gemini_mini": (Spin(0, "31P", None, 3.0, 0.15, _GEMINI_MINI_SPEC, approximate=True),
+                          Spin(1, "1H", None, 3.0, 0.15, _GEMINI_MINI_SPEC, approximate=True)),
 }
 
 # Whole-gate durations the vendor publishes, in microseconds, to check the model against.

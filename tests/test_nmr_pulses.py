@@ -27,7 +27,8 @@ def test_published_spins():
     tri = nmr.spins("triangulum")
     assert [(s.pi2_us, s.t1_s, s.t2_s, s.approximate) for s in tri] == [(10.0, 7.0, 0.2, True)] * 3
     mini = nmr.spins("gemini_mini")
-    assert [(s.pi2_us, s.t1_s, s.t2_s) for s in mini] == [(None, 8.0, 0.2)] * 2
+    assert [(s.pi2_us, s.t1_s, s.t2_s, s.approximate) for s in mini] == [(None, 3.0, 0.15, True)] * 2
+    assert "spinq.com/en/technical-spec/spinq-gemini-mini" in mini[0].source
     assert set(nmr.SPINS) == set(nmr.J_COUPLINGS)
 
 
@@ -36,7 +37,7 @@ def test_spins_follow_device_qubits_and_catalog_coherence():
         assert [s.qubit for s in sp] == list(range(D.get(key).qubits))
     # device-wide T1/T2 only where the source gives one figure for the device
     assert (D.get("triangulum").t1_us, D.get("triangulum").t2_us) == (7e6, 0.2e6)
-    assert (D.get("gemini_mini").t1_us, D.get("gemini_mini").t2_us) == (8e6, 0.2e6)
+    assert (D.get("gemini_mini").t1_us, D.get("gemini_mini").t2_us) == (3e6, 0.15e6)
     assert D.get("gemini").t1_us is None and D.get("gemini").gate_time_1q_ns is None
 
 

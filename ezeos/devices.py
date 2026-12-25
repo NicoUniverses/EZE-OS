@@ -1057,10 +1057,11 @@ _add(Device(
     prices=(PricePoint(1_188_000, "JPY", "2022-12-15", "launch", "Gemini Mini (2 qubits), Switch Science",
                        _SPINQ_LAUNCH_SOURCE, starting_at=True),),
     source="https://www.spinquanta.com/", sdk="SpinQit; EZE OS emits OpenQASM 2",
-    # SpinQ technical spec page (https://spinquanta.com/technicalSpec/geminiMini, read 2026-12-22):
-    # "8s(T1)" and "200ms(T2)", one figure for the device (not per nucleus). Pulse widths are not
-    # published there.
-    t1_us=8e6, t2_us=0.2e6,
+    # SpinQ technical spec page (https://www.spinq.com/en/technical-spec/spinq-gemini-mini, read
+    # 2026-12-25): "~3s(T₁)；~150ms(T₂)", one figure for the device (not per nucleus); no gate
+    # fidelity and no pulse width are published there (only algorithm fidelities, Grover "0.80" and
+    # Deutsch "0.86"). 0.4.13 carried 8 s / 200 ms from an undated older copy at spinquanta.com.
+    t1_us=3e6, t2_us=0.15e6,
     notes="Cheapest quantum computer on the market; educational.", aliases=("gemini_mini",),
 ))
 # SpinQ Gemini: same molecule as Gemini Mini (dimethyl phosphite, 31P and 1H, J = 697.4 Hz;

@@ -113,9 +113,10 @@ props_miami.json --device nighthawk` prints the medians, the failed couplers and
 
 SpinQ publishes no gate or readout fidelity for these machines (the Triangulum II page lists only
 algorithm fidelities: Grover 0.83, Deutsch 0.88), so since 0.3.12 their fidelity fields are `None`.
-Note (2026-12-22): SpinQ's [Gemini Mini technical spec page](https://spinquanta.com/technicalSpec/geminiMini)
-shows "0.99" and "0.98" for single- and two-qubit gate fidelity; it is being checked before the
-catalog changes. The same page gives T1 8 s and T2 200 ms, loaded in 0.4.13. Pulse widths and
+Note (2026-12-25): SpinQ's current [Gemini Mini technical spec page](https://www.spinq.com/en/technical-spec/spinq-gemini-mini)
+gives "~3s(T₁)；~150ms(T₂)" and only algorithm fidelities (Grover 0.80, Deutsch 0.86), no gate
+fidelity; EZE OS uses it since 0.4.16. The 8 s / 200 ms and the "0.99" / "0.98" gate fidelities
+loaded or noted in 0.4.13 came from an undated older copy at spinquanta.com and were dropped. Pulse widths and
 per-nucleus T1/T2 from SpinQ's papers (Gemini arXiv:2101.10017v2, Triangulum arXiv:2202.02983) are
 in `ezeos.nmr.SPINS`.
 Wherever a vendor publishes no fidelity, noise models and the kernel scheduler use the EZE OS

@@ -38,6 +38,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Kernel | `ezeos.kernel` | Jobs, priority scheduler, device resource manager, audit log |
 | Annealing | `ezeos.annealing` | QUBO and Ising models, exact and simulated-annealing solvers, D-Wave handoff |
 | Zephyr | `ezeos.zephyr` | Zephyr lattice Z(m, t) of D-Wave Advantage2 (equal to `dwave-graphs` 1.3.0), published working-graph sizes, minor-embedding checker (`ezeos zephyr`) |
+| Chains | `ezeos.chains` | Chain strength (`uniform_torque_compensation`, `scaled`), chain embedding of an Ising problem and majority-vote unembedding, as in `dwave-system` 1.37.0 |
 | Pegasus | `ezeos.pegasus` | Pegasus lattice P(m) of D-Wave Advantage (equal to `dwave-graphs` 1.3.0), Advantage_system6 working-graph size and change log (`ezeos pegasus`) |
 | Quantum queries | `ezeos.query` | QQL: SEARCH (Grover), OPTIMIZE (QAOA / annealing), SAMPLE; Doctrine-style builder |
 | Doctrine bridge | `bridges/doctrine-php` | PHP package on Doctrine DBAL: quantum queries over MySQL, PostgreSQL, SQLite ... |
@@ -112,7 +113,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for models, manufacturers, prices and s
 | IonQ | Forte Enterprise, Tempo | 36 / 100 | trapped ion; Forte 2q 99.6 %; Tempo on-prem from H2 2027, 100 qubits and 99.9 % are targets, natives not published | native JSON API (Forte) |
 | Quantinuum | Helios | 98 | trapped ion | pytket + qnexus (U1q, Rz, ZZ(), RZZ) |
 | AQT | MARMOT (on-prem), IBEX Q1 (cloud) | 20 / 12 | trapped ion; natives R, RZ, RXX; MARMOT T1 1.165 s | qiskit-aqt-provider (`aqt`) / Amazon Braket |
-| SpinQ | Gemini Mini, Gemini, Triangulum | 2 / 2 / 3 | NMR, desktop; no published gate fidelity; J couplings 697.4 Hz (31P-1H) / -128, 68, 49 Hz (19F) with CZ from 1/(2J) delays; 90-degree pulses 20/10 us (Gemini) and 10 us (Triangulum), T1/T2 8 s/0.2 s (Gemini Mini) and ~7 s/0.2 s (Triangulum) (`ezeos nmr`); launch prices from JPY 1,188,000 / JPY 5,720,000 / JPY 7,920,000 (2022) | OpenQASM export |
+| SpinQ | Gemini Mini, Gemini, Triangulum | 2 / 2 / 3 | NMR, desktop; no published gate fidelity; J couplings 697.4 Hz (31P-1H) / -128, 68, 49 Hz (19F) with CZ from 1/(2J) delays; 90-degree pulses 20/10 us (Gemini) and 10 us (Triangulum), T1/T2 ~3 s/0.15 s (Gemini Mini) and ~7 s/0.2 s (Triangulum) (`ezeos nmr`); launch prices from JPY 1,188,000 / JPY 5,720,000 / JPY 7,920,000 (2022) | OpenQASM export |
 | D-Wave | Advantage2 | 4,400+ | annealing on Zephyr Z(12, 4) (4547 working qubits on Advantage2_system1, `ezeos zephyr`); FAU on-prem agreement USD 20M (2026-01-26) | `ezeos.annealing` + Ocean |
 | Pasqal | Orion Gamma | 140–200 | neutral atoms, analog mode only (the transpiler refuses it) | Pulser |
 

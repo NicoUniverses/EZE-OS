@@ -2,6 +2,26 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.16] - 2026-12-25
+
+Chains for annealers, as D-Wave Ocean builds them (Grok's report in grok-research PR #147, re-read
+by Claude against the `dwave-system` 1.37.0 wheel on 2026-12-25), and a SpinQ data correction.
+
+### Added
+- `ezeos.chains`: `uniform_torque_compensation` (prefactor 1.414, Ocean's recommended range
+  [0.5, 2]; computed on the Ising form by default, as `EmbeddingComposite` does), `scaled`,
+  `embed_ising` (chain bias split equally, `-strength` on every target edge inside a chain, offset
+  `+strength` per chain edge, coupling split over all edges between two chains) and
+  `majority_vote` / `broken_chains` (ties to +1 / 1, as Ocean's default chain-break method).
+  Tests use Ocean's docstring examples (K5 with prefactor 3 gives 1.5; `scaled` gives 3.4;
+  majority vote on chains (0, 1) and (2, 3, 4)) and check that the embedded ground state is the
+  logical one.
+
+### Fixed
+- SpinQ Gemini Mini T1/T2: "~3s(T₁)；~150ms(T₂)" from the current spec page
+  (spinq.com/en/technical-spec/spinq-gemini-mini, read 2026-12-25), marked approximate. 0.4.13
+  carried 8 s / 200 ms from an undated older copy at spinquanta.com. No gate fidelity is published.
+
 ## [0.4.15] - 2026-12-24
 
 IBM Nighthawk r2 (`ibm_phoenix`) from IBM's own data in qiskit-ibm-runtime 0.53.0 (radar by Grok,
