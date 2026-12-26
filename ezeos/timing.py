@@ -89,7 +89,8 @@ def gate_duration(ins: Instruction, device: Device, virtual: Iterable[str] = (),
                   readout_ns: Optional[float] = None) -> float:
     """Duration in ns of one instruction on ``device``.
 
-    Gates named in ``virtual`` (for example frame-change RZ) take zero time. Measure and
+    Gates named in ``virtual`` (for example frame-change RZ) take zero time; a gate listed in
+    ``device.gate_times_ns`` (IBM's ``xslow``) takes its own duration. Measure and
     reset take ``readout_ns``, else the device's published readout time, else 0.
     """
     if ins.name == "barrier":
@@ -98,6 +99,9 @@ def gate_duration(ins: Instruction, device: Device, virtual: Iterable[str] = (),
         return _readout(device, readout_ns)
     if ins.name in set(virtual):
         return 0.0
+    special = dict(device.gate_times_ns)
+    if ins.name in special:
+        return float(special[ins.name])
     t1q, t2q = device.gate_time_1q_ns, device.gate_time_2q_ns
     if t1q is None or t2q is None:
         raise ValueError(f"{device.model} has no published gate times")
@@ -117,7 +121,8 @@ def schedule(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
     only the device's native gates (run :func:`ezeos.transpile` first).
     """
     if check_native:
-        allowed = set(device.native_gates) | {"measure", "barrier", "reset"} | set(virtual)
+        allowed = (set(device.native_gates) | {"measure", "barrier", "reset"} | set(virtual)
+                   | {name for name, _ in device.gate_times_ns})
         bad = sorted({i.name for i in circuit if i.name not in allowed})
         if bad:
             raise ValueError(f"not native on {device.model}: {bad}; transpile first")

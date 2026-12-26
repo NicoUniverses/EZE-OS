@@ -2,6 +2,19 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.18] - 2026-12-26
+
+IBM's `xslow` on Nighthawk r2, from Grok's report (grok-research PR #151, checked by Claude against
+IBM's docs and the qiskit-ibm-runtime wheel); the 1000 ns re-read on 2026-12-26 in
+`props_phoenix.json` of qiskit-ibm-runtime 0.53.0 (all 120 qubits, median error 2.37e-4).
+
+### Added
+- `gates.xslow`: IBM's "Bit-flip (X) gate with an extended duration" (`XSlowGate`, qiskit-ibm-runtime
+  0.50.0+), same matrix as X.
+- `Device.gate_times_ns`: vendor-calibrated extra instructions with their own duration. Nighthawk r2
+  carries `xslow` at 1000 ns; `timing.schedule`, `timing.gate_duration` and `ezeos.density` accept
+  it and use that time. It stays out of `native_gates`, so the transpiler never emits it, as in Qiskit.
+
 ## [0.4.17] - 2026-12-26
 
 Step 3 of the density-matrix item of the roadmap: the engine itself, checked against Qiskit Aer

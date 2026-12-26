@@ -79,8 +79,13 @@ before a real run.
 Since 0.4.15 Nighthawk r2 has its own entry, `ibm_nighthawk_r2` (aliases `ibm_phoenix`, `nighthawk_r2`), from
 IBM's data in qiskit-ibm-runtime 0.53.0 (PyPI wheel of 2026-12-18, read 2026-12-24): `conf_phoenix.json`
 says processor_type Nighthawk revision 2, online 2026-07-28, and has the same 218 couplers as `ibm_miami`
-(`devices.nighthawk_r2()`). Its basis gates are `cz, id, rz, sx, x, xslow`; `xslow` is a 1000 ns gate with an
-empty definition in the file, so EZE OS does not use it. Medians of `props_phoenix.json` (2026-11-22): SX error
+(`devices.nighthawk_r2()`). Its basis gates are `cz, id, rz, sx, x, xslow`; `xslow` has an empty definition in the file
+("gate xslow q0 {}"). IBM documents it as a specially calibrated instruction, a "Bit-flip (X) gate with an
+extended duration" (`XSlowGate`, in qiskit-ibm-runtime since 0.50.0; Grok's report in grok-research PR #151,
+checked by Claude against IBM's docs and the wheel). Since 0.4.18 EZE OS models it as X (`gates.xslow`) with
+the 1000 ns `gate_length` that `props_phoenix.json` gives on all 120 qubits (median error 2.37×10⁻⁴), through
+`Device.gate_times_ns`: `timing.schedule` and `ezeos.density` accept it and give it that duration, while the
+transpiler, like Qiskit's, never produces it from an X; it stays out of `native_gates`. Medians of `props_phoenix.json` (2026-11-22): SX error
 2.37×10⁻⁴, CZ error 1.76×10⁻³, readout error 4.64×10⁻³, T1 179.9 µs, T2 148.9 µs, SX 40 ns, CZ 68 ns,
 readout 1340 ns. Qubit 17 has no T1/T2 and its four couplers, plus 8-18 and 62-63, are reported with error 1;
 `calibration.working_device()` leaves qubit 17 isolated. System metrics, with IBM's definitions (QPU

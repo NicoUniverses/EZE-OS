@@ -399,6 +399,9 @@ class Device:
     # published typical gate durations in nanoseconds; None when the vendor does not publish them
     gate_time_1q_ns: Optional[float] = None
     gate_time_2q_ns: Optional[float] = None
+    # vendor-calibrated extra instructions with their own duration, ((name, ns), ...): the
+    # scheduler accepts them, the transpiler never emits them (IBM's xslow on Nighthawk r2)
+    gate_times_ns: Tuple[Tuple[str, float], ...] = ()
     # published coherence and readout figures; None when the vendor does not publish them.
     # t2_kind says how T2 was measured ("echo", "ramsey") or None when the source does not say.
     t1_us: Optional[float] = None
@@ -739,8 +742,10 @@ _add(Device(
 ))
 # IBM Nighthawk r2, first system ibm_phoenix (processor_type Nighthawk revision 2, online 2026-07-28), from
 # IBM's own data in qiskit-ibm-runtime 0.53.0 (see nighthawk_r2()). Same map as r1. Its basis adds
-# "xslow", a 1000 ns gate whose definition in conf_phoenix.json is empty ("gate xslow q0 {}"); IBM's file
-# does not say what it does, so EZE OS never emits it and keeps IBM_NATIVE. Medians of IBM's calibration
+# "xslow", a 1000 ns gate whose definition in conf_phoenix.json is empty ("gate xslow q0 {}"). IBM's docs
+# call it a "Bit-flip (X) gate with an extended duration" (XSlowGate, qiskit-ibm-runtime 0.50.0+; Grok's
+# report, grok-research PR #151, checked by Claude): gates.xslow is X, gate_times_ns gives its 1000 ns
+# (all 120 qubits in props_phoenix.json, median error 2.37e-4), and the transpiler never emits it. Medians of IBM's calibration
 # props_phoenix.json (last_update_date 2026-11-22, 785,064 bytes, blob e82ac4c6..., read 2026-12-24 with
 # ezeos.calibration): SX error 2.37e-4, CZ error 1.76e-3, readout error 4.64e-3, T1 179.9 µs, T2 148.9 µs,
 # SX 40 ns, CZ 68 ns, readout 1340 ns. Qubit 17 has no T1/T2 and readout error 0.489, and its couplers
@@ -768,8 +773,9 @@ _add(Device(
     sdk="Qiskit + qiskit-ibm-runtime",
     fidelity_1q=0.99976, fidelity_2q=0.99824, fidelity_readout=0.99536,
     t1_us=180.0, t2_us=149.0, gate_time_1q_ns=40.0, gate_time_2q_ns=68.0, readout_ns=1340.0,
+    gate_times_ns=(("xslow", 1000.0),),
     benchmarks=_PHOENIX_BENCH,
-    notes="map and natives (cz, rz, sx, x; xslow not used) of ibm_phoenix from conf_phoenix.json, "
+    notes="map and natives (cz, rz, sx, x; xslow 1000 ns accepted, never emitted) of ibm_phoenix from conf_phoenix.json, "
           "qiskit-ibm-runtime 0.53.0; figures are medians of one ibm_phoenix calibration "
           "(props_phoenix.json, 2026-11-22), live values come from backend.properties()",
     aliases=("nighthawk_r2", "ibm_phoenix"),

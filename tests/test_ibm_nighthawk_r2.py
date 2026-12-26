@@ -15,6 +15,7 @@ References (read 2026-12-24):
 """
 import hashlib
 import json
+import math
 import random
 
 import pytest
@@ -49,7 +50,7 @@ def test_nighthawk_r2_catalog_entry():
     assert D.get("nighthawk") is D.get("ibm_miami") is not dev     # r1 stays its own entry
     assert dev.qubits == 120 and dev.form == "cloud" and dev.topology_source == "published"
     assert "0.53.0" in dev.topology_ref and "conf_phoenix.json" in dev.topology_ref
-    # IBM's basis minus the identity and the undefined xslow
+    # IBM's basis minus the identity and xslow, which the transpiler never emits
     assert set(dev.native_gates) == {"cz", "id", "rz", "sx", "x", "xslow"} - {"id", "xslow"}
     assert (dev.fidelity_1q, dev.fidelity_2q, dev.fidelity_readout) == (0.99976, 0.99824, 0.99536)
     assert abs(dev.fidelity_1q - (1 - 2.3745e-4)) < 5e-6
@@ -121,3 +122,31 @@ def test_nighthawk_r2_transpile_preserves_exact_unitary(seed):
     for ins in native:
         red.append(ins.name, ins.qubits, ins.params)
     assert G.equal_up_to_phase(circuit_unitary(red), circuit_unitary(circ))
+
+
+def test_xslow_is_a_1000_ns_x_that_only_the_scheduler_accepts():
+    # IBM: "Bit-flip (X) gate with an extended duration" (XSlowGate, qiskit-ibm-runtime 0.50.0+);
+    # gate_length 1000 ns on all 120 qubits of props_phoenix.json (qiskit-ibm-runtime 0.53.0).
+    from ezeos import density, gates, timing
+    from ezeos.circuit import Circuit
+    from ezeos.transpile import transpile
+
+    assert gates.allclose(gates.get("xslow").unitary(), gates.get("x").unitary())
+    dev = D.get("ibm_phoenix")
+    assert dict(dev.gate_times_ns) == {"xslow": 1000.0}
+    assert "xslow" not in dev.native_gates
+    c = Circuit(2).append("xslow", [0]).x(1)
+    sched = timing.schedule(c, dev)
+    assert [s.duration for s in sched.slots] == [1000.0, 40.0]
+    assert sched.idle()[1] == 960.0
+    # same final state as X, but the slow pulse decays more while it runs
+    slow = density.run(c, dev, during_gates=True)
+    fast = density.run(Circuit(2).x(0).x(1), dev, during_gates=True)
+    assert slow.probability_of("11") < fast.probability_of("11")
+    assert slow.probability_of("11") == pytest.approx(math.exp(-1000 / 180e3) * math.exp(-1000 / 180e3), rel=1e-9)
+    nat = transpile(Circuit(1).x(0), dev)
+    nat = getattr(nat, "circuit", nat[0] if isinstance(nat, tuple) else nat)
+    assert "xslow" not in {i.name for i in nat}
+    for other in D.unique():
+        if other.key != "ibm_nighthawk_r2":
+            assert other.gate_times_ns == ()
