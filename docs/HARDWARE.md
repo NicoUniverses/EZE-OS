@@ -43,7 +43,7 @@ it writes native-gate OpenQASM 3 that the lab's control stack calibrates into pu
 | Quantinuum (USA/UK) | Helios | 98 | trapped ion; 1q fidelity 99.9975 %, 2q 99.921 % (Quantinuum, 2025-11-05) | contract | <https://www.quantinuum.com/blog/introducing-helios-the-most-accurate-quantum-computer-in-the-world> |
 | AQT (Austria) | MARMOT | 20 | trapped ion, fully connected; natives RZ, R, RXX; 1q 99.96 %, 2q 98.47 % (all pairs, 11-qubit register); T1 1.165 s, T2 0.5–1.2 s; gates 10–100 µs; max. 2000 gates per circuit; two 19-inch racks, < 2 kW (AQT, read 2026-12-04) | quote (no public price) | <https://www.aqt.eu/marmot/> |
 | Rigetti | Novera full system | 9 | superconducting | orders for two systems totaling about USD 5.7M (2025-09-30; not a list price, no per-unit figure) | [Rigetti, 2025-09-30](https://investors.rigetti.com/news-releases/news-release-details/rigetti-announces-purchase-orders-two-quantum-computing-systems) |
-| Pasqal (France) | Orion Gamma | 140–200 atoms | neutral atoms, **analog mode only** (no digital gate set; program it with Pulser); SOL at CINECA up to 140 qubits | by contract, no public price; EuroQCS-Italy procurement EUR 13M (EuroHPC, 2025-03-27) | <https://docs.pasqal.com/qpu-emulators/qpus/>, [EuroHPC, 2025-03-27](https://eurohpc-ju.europa.eu/signature-procurement-contract-eurohpc-quantum-computer-located-italy-2025-03-27_en) (read 2026-12-13) |
+| Pasqal (France) | Orion Gamma | 140–200 atoms | neutral atoms, **analog mode only** (no digital gate set; program it with Pulser); SOL at CINECA up to 140 qubits | by contract, no public price; EuroQCS-Italy procurement EUR 13M (EuroHPC, 2025-03-27); FPT (Vietnam): seven-year agreement for a 140-qubit Orion Gamma at FPT AI Factory, "expected to become operational in 2027", no price (2026-12-21) | <https://docs.pasqal.com/qpu-emulators/qpus/>, [EuroHPC, 2025-03-27](https://eurohpc-ju.europa.eu/signature-procurement-contract-eurohpc-quantum-computer-located-italy-2025-03-27_en) (read 2026-12-13), [GlobeNewswire, 2026-12-21](https://www.globenewswire.com/news-release/2026/12/21/3425033/0/en/pasqal-and-fpt-to-deploy-vietnam-s-first-100-qubit-quantum-computer-and-advance-the-quantum-computing-ecosystem-across-asia.html) (read 2026-12-26) |
 
 ## Cloud-only processors
 
@@ -135,6 +135,14 @@ has and which are still unpublished; `devices.missing_by_field()` gives the same
 
 Annealers do not run gate circuits. EZE OS models them with `ezeos.annealing.QUBO`
 and hands the problem to D-Wave's Ocean SDK.
+
+D-Wave no longer sells only annealers: on 2026-12-16 QuantumCT agreed to buy "a D-Wave 17-qubit
+gate-model quantum computer for $15 million", with "a unique superconducting dual-rail architecture"
+and "hardware-level error detection", to be deployed in New Haven, Connecticut
+([D-Wave 8-K](https://www.sec.gov/Archives/edgar/data/0001907982/000190798226000196/quantumctentersinto15mpurc.htm),
+[Business Wire release](https://markets.financialcontent.com/lethbridgeherald.com/article/bizwire-2026-12-16-quantumct-enters-into-15m-purchase-agreement-for-a-d-wave-gate-model-quantum-computer),
+read 2026-12-26). D-Wave publishes no fidelities, native gates or topology for it, so it is not in the
+gate-model catalog yet.
 
 ## Where each coupling map comes from (`ezeos maps`)
 

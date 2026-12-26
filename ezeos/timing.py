@@ -1,7 +1,7 @@
 """Gate-level timing: an as-soon-as-possible schedule built from published gate durations.
 
 The schedule tells how long a (native) circuit keeps each qubit busy and how long
-each qubit waits idle. It is the input the planned density-matrix simulator needs
+each qubit waits idle. It is the input :mod:`ezeos.density` uses
 to apply T1/T2 relaxation, and it already answers "how long does this circuit
 take on that chip?" for devices whose vendor publishes typical gate times.
 
@@ -156,7 +156,7 @@ def idle_relaxation(sched: Schedule, device: Device,
     probability that an excited qubit relaxes to |0>, and ``coherence = exp(-t/T2)``,
     the factor that multiplies the off-diagonal terms of its density matrix, where
     ``t`` is the qubit's idle time. These are the parameters of the thermal-relaxation
-    channel (zero temperature) the planned density-matrix engine will apply.
+    channel (zero temperature) that :mod:`ezeos.density` applies.
     Raises ``ValueError`` when the device has no published T1/T2.
     """
     if not device.has_coherence():

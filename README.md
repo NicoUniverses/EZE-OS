@@ -32,6 +32,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Devices | `ezeos.devices` | Catalog of purchasable chips: qubits, topology, native gates, dated prices with their kind (`ezeos prices`), published system benchmarks (`ezeos benchmarks`), where each coupling map comes from (`ezeos maps`), source |
 | Calibration | `ezeos.calibration` | Reads IBM BackendProperties snapshots (no Qiskit needed), medians per figure, failed couplers, applies them to a device (`ezeos calibration`) |
 | NMR | `ezeos.nmr` | Published J couplings, pulse widths and T1/T2 of SpinQ desktops, exact free evolution, CZ via delay + spin echo and its wall time (`ezeos nmr`) |
+| Density | `ezeos.density` | Density-matrix engine: T1/T2 thermal relaxation on each idle interval of the schedule (optionally during gates), equal to Qiskit Aer's `thermal_relaxation_error`; up to 8 active qubits |
 | Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit, T1/T2 idle decay (`ezeos timing`) |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
 | Backends | `ezeos.backends` | Adapters for IBM, Amazon Braket, IQM, IonQ, Quantinuum, and OpenQASM 3 export |

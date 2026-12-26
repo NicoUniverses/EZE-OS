@@ -2,6 +2,30 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.17] - 2026-12-26
+
+Step 3 of the density-matrix item of the roadmap: the engine itself, checked against Qiskit Aer
+0.18.4 (`thermal_relaxation_error` in `AerSimulator(method="density_matrix")`) on 2026-12-26.
+
+### Added
+- `ezeos.density`: `DensityMatrix` (unitaries, Kraus maps, probabilities, purity, fidelity, Bloch
+  vector) and the zero-temperature thermal-relaxation channel (`thermal_relaxation`,
+  `relaxation_parameters`, `thermal_relaxation_kraus`; rejects T2 > 2·T1 as Aer does).
+- `density.run(circuit, device)`: walks the ASAP schedule of `ezeos.timing` and relaxes each qubit
+  for every idle interval and up to the end of the circuit, with the published T1/T2 (or
+  `t1_us` / `t2_us`); `during_gates=True` also relaxes for each gate's duration, after the gate.
+  Circuits as wide as the chip are reduced to their active qubits (`density.compact`).
+  `density.idle_fidelity()` gives the fidelity against the ideal state.
+- Tests: closed form of the channel, Kraus completeness, composition in time, the idle decay equals
+  `timing.idle_relaxation`, and an Aer reference on Cepheus-1-108Q. Off-test, the channel agreed
+  with Aer to 2e-16 on random 3-qubit states and full schedules on Cepheus and Heron r2 to 4e-16.
+
+### Docs
+- `docs/HARDWARE.md`: D-Wave's first gate-model sale (QuantumCT, 17 qubits, USD 15M, dual-rail with
+  hardware error detection, 8-K of 2026-12-16; no fidelities, gates or topology, so not in the
+  catalog) and Pasqal's seven-year agreement with FPT for a 140-qubit Orion Gamma in Vietnam,
+  expected operational in 2027, no price (2026-12-21).
+
 ## [0.4.16] - 2026-12-25
 
 Chains for annealers, as D-Wave Ocean builds them (Grok's report in grok-research PR #147, re-read
