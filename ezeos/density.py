@@ -17,6 +17,13 @@ qubits up to the end of the circuit, the moment they are read out. Without
 ``during_gates`` the total decay of an idle qubit is the one
 :func:`ezeos.timing.idle_relaxation` reports.
 
+With ``gate_errors`` every non-virtual gate is also followed by an n-qubit depolarizing
+channel sized from the published median fidelity (``Device.fidelity_1q`` or
+``fidelity_2q``, read as an average gate fidelity), as Qiskit Aer's basic device model
+does: the depolarizing parameter is chosen so that depolarizing followed by the
+relaxation inside the gate has exactly the published average gate fidelity
+(:func:`depolarizing_parameter`).
+
 Pure Python: the cost grows as ``4**n``, so the engine stops at :data:`MAX_QUBITS`.
 """
 from __future__ import annotations
@@ -175,6 +182,44 @@ class DensityMatrix:
                     if j & bit:
                         r[i][j] *= 1.0 - gamma
 
+    def depolarize(self, qubits: Sequence[int], p: float) -> None:
+        """rho -> (1 - p) rho + p Tr_q(rho) (x) I/2**n on ``qubits`` (Aer's ``depolarizing_error``).
+
+        ``0 <= p <= 4**n / (4**n - 1)``; ``p = 1`` replaces those qubits by the maximally
+        mixed state.
+        """
+        qs = list(qubits)
+        n = len(qs)
+        if n == 0 or len(set(qs)) != n or any(not 0 <= q < self.num_qubits for q in qs):
+            raise ValueError("depolarize needs distinct qubits of this register")
+        top = 4 ** n / (4 ** n - 1)
+        if p < 0 or p > top * (1 + 1e-12):
+            raise ValueError(f"depolarizing parameter must lie in [0, {top}]")
+        if p == 0:
+            return
+        mask = sum(1 << q for q in qs)
+        size = 1 << n
+        locs = []
+        for local in range(size):
+            m = 0
+            for k, q in enumerate(qs):
+                if local >> k & 1:
+                    m |= 1 << q
+            locs.append(m)
+        r = self.rho
+        d = self.dim
+        new = [[(1.0 - p) * x for x in row] for row in r]
+        for i in range(d):
+            if i & mask:
+                continue
+            for j in range(d):
+                if j & mask:
+                    continue
+                part = sum(r[i | m][j | m] for m in locs) * (p / size)
+                for m in locs:
+                    new[i | m][j | m] += part
+        self.rho = new
+
     def __repr__(self) -> str:
         return f"DensityMatrix({self.num_qubits} qubits, purity={self.purity():.6f})"
 
@@ -208,6 +253,65 @@ def thermal_relaxation_kraus(t: float, t1: float, t2: float) -> List[G.Matrix]:
     return [[[complex(x) for x in row] for row in k] for k in out]
 
 
+def average_gate_fidelity(kraus: Sequence[G.Matrix]) -> float:
+    """Average gate fidelity of a channel given by Kraus operators on ``n`` qubits.
+
+    Process fidelity ``sum_k |Tr K_k|**2 / d**2``, then ``(d * F_pro + 1) / (d + 1)``.
+    """
+    d = len(kraus[0])
+    f_pro = sum(abs(sum(k[i][i] for i in range(d))) ** 2 for k in kraus) / d ** 2
+    return (d * f_pro + 1) / (d + 1)
+
+
+def relaxation_fidelity(t: float, t1: float, t2: float, num_qubits: int = 1) -> float:
+    """Average gate fidelity of ``num_qubits`` qubits each relaxing for ``t``.
+
+    Process fidelities of a tensor product multiply, so one qubit's suffices.
+    """
+    if t == 0:
+        return 1.0
+    kraus = thermal_relaxation_kraus(t, t1, t2)
+    f1 = average_gate_fidelity(kraus)
+    f_pro = ((3 * f1 - 1) / 2) ** num_qubits
+    d = 2 ** num_qubits
+    return (d * f_pro + 1) / (d + 1)
+
+
+def depolarizing_parameter(error: float, num_qubits: int, relax_fidelity: float = 1.0) -> float:
+    """Depolarizing ``p`` that, followed by relaxation of average fidelity ``relax_fidelity``,
+    gives the average gate error ``error`` (``1 - F``); 0 when relaxation alone exceeds it.
+
+    ``p = d (e - r) / (d (1 - r) - 1)`` with ``r = 1 - relax_fidelity``, ``e`` capped at
+    ``d / (d + 1)`` and ``p`` at ``4**n / (4**n - 1)``: Qiskit Aer 0.18.4,
+    ``noise/device/models.py`` ``_device_depolarizing_error``.
+    """
+    if num_qubits < 1:
+        raise ValueError("need at least one qubit")
+    if not 0 <= error <= 1:
+        raise ValueError("gate error must lie in [0, 1]")
+    relax_infid = 1.0 - relax_fidelity
+    if error <= relax_infid:
+        return 0.0
+    d = 2 ** num_qubits
+    error = min(error, d / (d + 1))
+    p = d * (error - relax_infid) / (d * relax_fidelity - 1)
+    return min(p, 4 ** num_qubits / (4 ** num_qubits - 1))
+
+
+def gate_fidelities(device: Device, fidelity_1q: Optional[float] = None,
+                    fidelity_2q: Optional[float] = None) -> Tuple[float, float]:
+    """Published ``(1q, 2q)`` fidelities, or the overrides; raises if one is unpublished."""
+    f1 = fidelity_1q if fidelity_1q is not None else device.fidelity_1q
+    f2 = fidelity_2q if fidelity_2q is not None else device.fidelity_2q
+    missing = [n for n, v in (("fidelity_1q", f1), ("fidelity_2q", f2)) if v is None]
+    if missing:
+        raise ValueError(f"{device.model} publishes no {' or '.join(missing)}; pass it explicitly")
+    for v in (f1, f2):
+        if not 0 < v <= 1:
+            raise ValueError("a fidelity must lie in (0, 1]")
+    return f1, f2
+
+
 def compact(circuit: Circuit) -> Tuple[Circuit, List[int]]:
     """The circuit restricted to the qubits it uses, and the original index of each.
 
@@ -230,7 +334,9 @@ def compact(circuit: Circuit) -> Tuple[Circuit, List[int]]:
 def run(circuit: Circuit, device: Optional[Device] = None, virtual: Iterable[str] = (),
         readout_ns: Optional[float] = None, during_gates: bool = False,
         t1_us: Optional[float] = None, t2_us: Optional[float] = None,
-        check_native: bool = True) -> DensityMatrix:
+        check_native: bool = True, gate_errors: bool = False,
+        fidelity_1q: Optional[float] = None,
+        fidelity_2q: Optional[float] = None) -> DensityMatrix:
     """Final density matrix of a native circuit with T1/T2 relaxation from its schedule.
 
     T1/T2 come from ``t1_us``/``t2_us`` when given, else from the device's published
@@ -238,6 +344,10 @@ def run(circuit: Circuit, device: Optional[Device] = None, virtual: Iterable[str
     resets are not modelled: leave them out; every qubit idles until the circuit ends.
     A circuit wider than :data:`MAX_QUBITS` is first reduced with :func:`compact`; the
     result's ``qubits`` then lists the original qubit of each index.
+
+    ``gate_errors`` adds the depolarizing channel after each gate (not after the gates
+    named in ``virtual``), from the published fidelities or ``fidelity_1q``/``fidelity_2q``;
+    gates on three or more qubits are refused there, as no vendor publishes their fidelity.
     """
     for ins in circuit:
         if ins.name in ("measure", "reset"):
@@ -245,14 +355,21 @@ def run(circuit: Circuit, device: Optional[Device] = None, virtual: Iterable[str
     kept = list(range(circuit.num_qubits))
     if circuit.num_qubits > MAX_QUBITS:
         circuit, kept = compact(circuit)
-    dm = _run(circuit, device, virtual, readout_ns, during_gates, t1_us, t2_us, check_native)
+    fids = None
+    if gate_errors:
+        if device is None:
+            raise ValueError("gate_errors needs a device")
+        fids = gate_fidelities(device, fidelity_1q, fidelity_2q)
+    dm = _run(circuit, device, virtual, readout_ns, during_gates, t1_us, t2_us, check_native,
+              fids)
     dm.qubits = kept
     return dm
 
 
 def _run(circuit: Circuit, device: Optional[Device], virtual: Iterable[str],
          readout_ns: Optional[float], during_gates: bool, t1_us: Optional[float],
-         t2_us: Optional[float], check_native: bool) -> DensityMatrix:
+         t2_us: Optional[float], check_native: bool,
+         fids: Optional[Tuple[float, float]] = None) -> DensityMatrix:
     dm = DensityMatrix(circuit.num_qubits)
     if device is None:
         for ins in circuit:
@@ -266,6 +383,7 @@ def _run(circuit: Circuit, device: Optional[Device], virtual: Iterable[str],
     t1_ns, t2_ns = t1 * 1e3, t2 * 1e3
     relaxation_parameters(0.0, t1_ns, t2_ns)
     sched = schedule(circuit, device, virtual, readout_ns, check_native)
+    virt = set(virtual)
     clock = [0.0] * circuit.num_qubits
     for slot in sorted(sched.slots, key=lambda s: (s.start, s.index)):
         ins = slot.instruction
@@ -274,6 +392,13 @@ def _run(circuit: Circuit, device: Optional[Device], virtual: Iterable[str],
         for q in ins.qubits:
             dm.thermal_relaxation(q, slot.start - clock[q], t1_ns, t2_ns)
         dm.apply_unitary(ins.unitary(), ins.qubits)
+        if fids is not None and ins.name not in virt:
+            n = len(ins.qubits)
+            if n > 2:
+                raise ValueError(f"no published fidelity for the {n}-qubit gate {ins.name}")
+            relax = (relaxation_fidelity(slot.duration, t1_ns, t2_ns, n)
+                     if during_gates else 1.0)
+            dm.depolarize(ins.qubits, depolarizing_parameter(1.0 - fids[n - 1], n, relax))
         for q in ins.qubits:
             if during_gates:
                 dm.thermal_relaxation(q, slot.duration, t1_ns, t2_ns)
@@ -292,3 +417,16 @@ def idle_fidelity(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
         circuit = compact(circuit)[0]
     ideal = statevector(circuit)
     return run(circuit, device, virtual, during_gates=during_gates).fidelity(ideal)
+
+
+def noisy_fidelity(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
+                   during_gates: bool = True) -> float:
+    """Fidelity of the final state against the ideal one with relaxation and gate errors
+    from the device's published T1/T2 and median 1q/2q fidelities."""
+    from .simulator import statevector
+
+    if circuit.num_qubits > MAX_QUBITS:
+        circuit = compact(circuit)[0]
+    ideal = statevector(circuit)
+    dm = run(circuit, device, virtual, during_gates=during_gates, gate_errors=True)
+    return dm.fidelity(ideal)

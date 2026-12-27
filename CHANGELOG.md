@@ -2,6 +2,25 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.19] - 2026-12-27
+
+Step 4 of the density-matrix item of the roadmap: gate errors from published fidelities, as in
+Qiskit Aer 0.18.4's basic device model (`noise/device/models.py`, `_device_depolarizing_error`),
+checked on 2026-12-27 against Aer's `depolarizing_error`, against the exact composition of Aer's
+errors (`qiskit.quantum_info`, 2e-15) and against `AerSimulator(method="density_matrix")` (2e-10).
+
+### Added
+- `DensityMatrix.depolarize(qubits, p)`: the n-qubit depolarizing channel
+  `(1 - p) rho + p Tr_q(rho) (x) I/2**n`, `0 <= p <= 4**n / (4**n - 1)`.
+- `density.depolarizing_parameter(error, n, relax_fidelity)`: Aer's `p = d (e - r) / (d (1 - r) - 1)`,
+  so that depolarizing followed by the gate's relaxation has exactly the published average gate
+  fidelity; 0 when relaxation alone already exceeds the error (Cepheus-1-108Q's CZ at T2 = 10 us).
+- `density.average_gate_fidelity(kraus)` and `density.relaxation_fidelity(t, t1, t2, n)`.
+- `density.run(..., gate_errors=True)`: a depolarizing channel after every non-virtual gate from
+  `Device.fidelity_1q` / `fidelity_2q` (or `fidelity_1q=` / `fidelity_2q=`); devices that publish
+  no figure raise instead of using planning values. `density.noisy_fidelity()` gives the fidelity
+  with relaxation and gate errors together.
+
 ## [0.4.18] - 2026-12-26
 
 IBM's `xslow` on Nighthawk r2, from Grok's report (grok-research PR #151, checked by Claude against
