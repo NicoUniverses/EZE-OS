@@ -408,6 +408,10 @@ class Device:
     t2_us: Optional[float] = None
     t2_kind: Optional[str] = None
     readout_ns: Optional[float] = None
+    # published readout asymmetry: P(measure 0 | prepared 1) and P(measure 1 | prepared 0), IBM's
+    # prob_meas0_prep1 / prob_meas1_prep0 (medians); None when not published. Both or neither.
+    readout_p0_given_1: Optional[float] = None
+    readout_p1_given_0: Optional[float] = None
     # published maximum number of gate operations per circuit; None when not published
     max_gates: Optional[int] = None
     # dated public price figures, oldest first; empty when nothing is published
@@ -425,6 +429,22 @@ class Device:
         if self.topology_source and self.topology_source not in TOPOLOGY_SOURCES:
             raise ValueError(f"topology_source must be one of {tuple(TOPOLOGY_SOURCES)}, "
                              f"got '{self.topology_source}'")
+        asym = (self.readout_p0_given_1, self.readout_p1_given_0)
+        if (asym[0] is None) != (asym[1] is None):
+            raise ValueError("readout_p0_given_1 and readout_p1_given_0 go together")
+        if asym[0] is not None and not (min(asym) >= 0 and sum(asym) < 1):
+            raise ValueError("readout flip probabilities must be >= 0 with P(0|1) + P(1|0) < 1")
+
+    def readout_flips(self) -> Optional[Tuple[float, float]]:
+        """``(P(0|1), P(1|0))``: the published asymmetry when there is one, otherwise the
+        symmetric ``1 - fidelity_readout`` for both, as Qiskit Aer does when only
+        ``readout_error`` is reported; None when the vendor publishes neither."""
+        if self.readout_p0_given_1 is not None:
+            return self.readout_p0_given_1, self.readout_p1_given_0
+        if self.fidelity_readout is not None:
+            e = 1.0 - self.fidelity_readout
+            return e, e
+        return None
 
     def map_confirmed(self) -> bool:
         """True when the coupling map is the vendor's own (or EZE OS's, for the simulator)."""
@@ -734,6 +754,8 @@ _add(Device(
     source="https://www.ibm.com/quantum/blog/nighthawk-r2",
     sdk="Qiskit + qiskit-ibm-runtime",
     fidelity_1q=0.9998, fidelity_2q=0.99702, fidelity_readout=0.98212,
+    # medians of prob_meas0_prep1 / prob_meas1_prep0 over the 120 qubits of props_miami.json (read 2026-12-28)
+    readout_p0_given_1=0.02001953125, readout_p1_given_0=0.0157470703125,
     t1_us=330.0, t2_us=242.0, gate_time_1q_ns=32.0, gate_time_2q_ns=138.0, readout_ns=2400.0,
     notes="map and natives (cz, rz, sx, x) of ibm_miami from conf_miami.json, qiskit-ibm-runtime "
           "0.52.1; qubit k is IBM's qubit k; figures are medians of one ibm_miami calibration "
@@ -772,6 +794,9 @@ _add(Device(
     source="https://www.ibm.com/quantum/blog/nighthawk-r2",
     sdk="Qiskit + qiskit-ibm-runtime",
     fidelity_1q=0.99976, fidelity_2q=0.99824, fidelity_readout=0.99536,
+    # medians of prob_meas0_prep1 / prob_meas1_prep0 over the 120 qubits of props_phoenix.json, 0.53.0
+    # (Grok's readout report, grok-research PR #158, recomputed by EZE OS on 2026-12-28)
+    readout_p0_given_1=0.00732421875, readout_p1_given_0=0.001708984375,
     t1_us=180.0, t2_us=149.0, gate_time_1q_ns=40.0, gate_time_2q_ns=68.0, readout_ns=1340.0,
     gate_times_ns=(("xslow", 1000.0),),
     benchmarks=_PHOENIX_BENCH,
@@ -917,6 +942,9 @@ _add(Device(
     # qiskit-ibm-runtime 0.52.1 (read 2026-12-07 with ezeos.calibration): SX error 2.36e-4, CZ error
     # 1.83e-3, readout error 9.52e-3, T1 283 µs, T2 144 µs, SX 32 ns, CZ 68 ns, readout 2280 ns.
     fidelity_1q=0.99976, fidelity_2q=0.99817, fidelity_readout=0.99048,
+    # medians of prob_meas0_prep1 / prob_meas1_prep0 over the 156 qubits of props_kingston.json (same
+    # file in 0.52.1 and 0.53.0; Grok's readout report, grok-research PR #158, recomputed 2026-12-28)
+    readout_p0_given_1=0.011474609375, readout_p1_given_0=0.0087890625,
     t1_us=283.0, t2_us=144.0, gate_time_1q_ns=32.0, gate_time_2q_ns=68.0, readout_ns=2280.0,
     notes="fidelities, coherence and durations are medians of one ibm_kingston calibration "
           "(2026-04-15); a dedicated system is calibrated on its own",
@@ -939,6 +967,9 @@ _add(Device(
     # 0.52.1, read 2026-12-07): SX error 1.45e-4, CZ error 1.28e-3, readout error 5.13e-3,
     # T1 292 µs, T2 353 µs, SX 32 ns, CZ 68 ns, readout 2200 ns.
     fidelity_1q=0.99986, fidelity_2q=0.99873, fidelity_readout=0.99487,
+    # medians of prob_meas0_prep1 / prob_meas1_prep0 over the 156 qubits of props_boston.json (same file
+    # in 0.52.1 and 0.53.0, read 2026-12-28; Grok's PR #158 gives the ibm_pittsburgh r3 medians instead)
+    readout_p0_given_1=0.0048828125, readout_p1_given_0=0.00390625,
     t1_us=292.0, t2_us=353.0, gate_time_1q_ns=32.0, gate_time_2q_ns=68.0, readout_ns=2200.0,
     notes="same coupling map as Heron r2; figures are medians of one ibm_boston calibration "
           "(2026-04-17), live values come from backend.properties()",

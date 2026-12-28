@@ -7,6 +7,13 @@ This module reads that dictionary without Qiskit, converts every value to the
 units EZE OS uses (µs for coherence, ns for durations), summarises it by
 median, and can copy the medians onto a catalog :class:`~ezeos.devices.Device`.
 
+Readout asymmetry. Besides ``readout_error`` IBM reports per qubit ``prob_meas0_prep1`` (a qubit
+prepared in |1> read as 0) and ``prob_meas1_prep0`` (|0> read as 1). Qiskit Aer 0.18.4 builds its
+readout error from that pair when both are present, and from ``readout_error`` for both flips
+otherwise (``noise/device/parameters.py``, ``readout_error_values``). In the 0.52.1 / 0.53.0
+snapshots ``readout_error`` is the mean of the pair on most but not all qubits (8 of 156 differ on
+ibm_kingston), so the pair is kept as reported, never derived from ``readout_error``.
+
 Failed qubits and couplers. IBM's canonical flag is the ``operational`` property of a qubit or a
 gate: ``BackendProperties.is_qubit_operational()`` / ``is_gate_operational()`` /
 ``faulty_qubits()`` / ``faulty_gates()`` in qiskit-ibm-runtime 0.52.1
@@ -51,6 +58,9 @@ class Calibration:
     gate_ns: Dict[Tuple[str, Tuple[int, ...]], float] = field(default_factory=dict)
     qubit_operational: Dict[int, bool] = field(default_factory=dict)
     gate_operational: Dict[Tuple[str, Tuple[int, ...]], bool] = field(default_factory=dict)
+    # IBM's prob_meas0_prep1 (P(0|1)) and prob_meas1_prep0 (P(1|0)) per qubit
+    p0_given_1: Dict[int, float] = field(default_factory=dict)
+    p1_given_0: Dict[int, float] = field(default_factory=dict)
 
     def gate_errors(self, name: str) -> List[float]:
         return [v for (g, _), v in self.gate_error.items() if g == name]
@@ -127,6 +137,8 @@ class Calibration:
             "t2_us": med(self.t2_us.values()),
             "readout_error": med(self.readout_error.values()),
             "readout_ns": med(self.readout_ns.values()),
+            "p0_given_1": med(self.p0_given_1.values()),
+            "p1_given_0": med(self.p1_given_0.values()),
             "error_1q": med(self.gate_errors(gate_1q)),
             "error_2q": med(self.gate_errors(gate_2q)),
             "gate_1q_ns": med(self.gate_lengths(gate_1q)),
@@ -137,7 +149,7 @@ class Calibration:
 def from_properties(props: Mapping) -> Calibration:
     """Parse a BackendProperties dictionary (``backend_name``, ``last_update_date``,
     ``qubits`` as lists of ``{name, value, unit}`` and ``gates`` with ``parameters``)."""
-    t1, t2, ro_err, ro_len, q_ok = {}, {}, {}, {}, {}
+    t1, t2, ro_err, ro_len, q_ok, p01, p10 = {}, {}, {}, {}, {}, {}, {}
     for q, entries in enumerate(props.get("qubits", [])):
         for e in entries:
             name, unit = e.get("name"), e.get("unit", "")
@@ -151,6 +163,10 @@ def from_properties(props: Mapping) -> Calibration:
                 ro_len[q] = _convert(e["value"], unit, _TO_NS)
             elif name == "operational":
                 q_ok[q] = bool(e["value"])
+            elif name == "prob_meas0_prep1":
+                p01[q] = float(e["value"])
+            elif name == "prob_meas1_prep0":
+                p10[q] = float(e["value"])
     g_err, g_len, g_ok = {}, {}, {}
     for g in props.get("gates", []):
         key = (g["gate"], tuple(g["qubits"]))
@@ -162,7 +178,7 @@ def from_properties(props: Mapping) -> Calibration:
             elif p["name"] == "operational":
                 g_ok[key] = bool(p["value"])
     return Calibration(str(props.get("backend_name", "")), str(props.get("last_update_date", "")),
-                       t1, t2, ro_err, ro_len, g_err, g_len, q_ok, g_ok)
+                       t1, t2, ro_err, ro_len, g_err, g_len, q_ok, g_ok, p01, p10)
 
 
 def load(path: str) -> Calibration:
@@ -198,7 +214,8 @@ def report(cal: Calibration, gate_1q: str = "sx", gate_2q: str = "cz") -> str:
     """Plain-text summary of a snapshot: medians, failed couplers and weakest qubits."""
     m = cal.medians(gate_1q, gate_2q)
     labels = (("T1 (us)", "t1_us"), ("T2 (us)", "t2_us"), ("readout error", "readout_error"),
-              ("readout (ns)", "readout_ns"), (f"{gate_1q} error", "error_1q"),
+              ("readout (ns)", "readout_ns"), ("P(0|1)", "p0_given_1"), ("P(1|0)", "p1_given_0"),
+              (f"{gate_1q} error", "error_1q"),
               (f"{gate_2q} error", "error_2q"), (f"{gate_1q} (ns)", "gate_1q_ns"),
               (f"{gate_2q} (ns)", "gate_2q_ns"))
     lines = [f"{cal.backend or '(unnamed)'} calibration of {cal.date or 'unknown date'}",
@@ -232,4 +249,11 @@ def apply(device: Device, cal: Calibration, gate_1q: str = "sx", gate_2q: str = 
     ):
         if m[key] is not None:
             changes[dev_field] = transform(m[key])
+    # the asymmetry travels as a pair; a snapshot with readout_error but no pair drops the device's
+    # old pair, so readout_flips() falls back to the snapshot's own symmetric figure
+    if m["p0_given_1"] is not None and m["p1_given_0"] is not None:
+        changes["readout_p0_given_1"] = m["p0_given_1"]
+        changes["readout_p1_given_0"] = m["p1_given_0"]
+    elif m["readout_error"] is not None:
+        changes["readout_p0_given_1"] = changes["readout_p1_given_0"] = None
     return dataclasses.replace(device, **changes)

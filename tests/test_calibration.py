@@ -109,6 +109,7 @@ def test_catalog_matches_qiskit_snapshot_when_installed(name, key):
         assert getattr(dev, f) == pytest.approx(getattr(expected, f), abs=0.5), f
     assert (dev.readout_ns, dev.gate_time_1q_ns, dev.gate_time_2q_ns) == (
         expected.readout_ns, expected.gate_time_1q_ns, expected.gate_time_2q_ns)
+    assert dev.readout_flips() == expected.readout_flips()
 
 
 # --- couplers, failed couplers and IBM Nighthawk (ibm_miami) -----------------------------

@@ -24,6 +24,15 @@ does: the depolarizing parameter is chosen so that depolarizing followed by the
 relaxation inside the gate has exactly the published average gate fidelity
 (:func:`depolarizing_parameter`).
 
+Readout. :func:`readout_matrix` is Aer's ``ReadoutError`` for one qubit: row = prepared bit,
+column = recorded bit, built from ``P(0|1)`` and ``P(1|0)`` (``Device.readout_flips()``: IBM's
+``prob_meas0_prep1`` / ``prob_meas1_prep0`` when published, else ``1 - fidelity_readout`` for
+both, as Aer's ``basic_device_readout_errors``). :func:`apply_readout` turns the exact outcome
+probabilities into what the readout records, and :func:`mitigate_readout` undoes it by inverting
+each qubit's matrix (tensored readout mitigation; the result can have small negative entries
+when it is fed sampled frequencies). :func:`noisy_probabilities` chains the whole device model:
+relaxation, gate errors and readout.
+
 Pure Python: the cost grows as ``4**n``, so the engine stops at :data:`MAX_QUBITS`.
 """
 from __future__ import annotations
@@ -108,6 +117,10 @@ class DensityMatrix:
 
     def probabilities(self) -> List[float]:
         return [self.rho[i][i].real for i in range(self.dim)]
+
+    def measured_probabilities(self, matrices: Sequence[Matrix]) -> List[float]:
+        """Outcome probabilities as recorded through one readout matrix per qubit."""
+        return apply_readout(self.probabilities(), matrices)
 
     def probability_of(self, bitstring: str) -> float:
         """Probability of ``bitstring`` written as in :class:`Result`, qubit 0 rightmost."""
@@ -312,6 +325,56 @@ def gate_fidelities(device: Device, fidelity_1q: Optional[float] = None,
     return f1, f2
 
 
+def readout_matrix(p0_given_1: float, p1_given_0: float) -> List[List[float]]:
+    """``[[P(0|0), P(1|0)], [P(0|1), P(1|1)]]``: rows are the prepared bit, columns the recorded
+    one, as ``qiskit_aer.noise.ReadoutError``. Needs ``P(0|1) + P(1|0) < 1`` to be invertible."""
+    if min(p0_given_1, p1_given_0) < 0 or p0_given_1 + p1_given_0 >= 1:
+        raise ValueError("readout flips must be >= 0 with P(0|1) + P(1|0) < 1")
+    return [[1.0 - p1_given_0, p1_given_0], [p0_given_1, 1.0 - p0_given_1]]
+
+
+def device_readout(device: Device, num_qubits: int) -> List[List[List[float]]]:
+    """The same readout matrix for each of ``num_qubits`` qubits from ``device.readout_flips()``."""
+    flips = device.readout_flips()
+    if flips is None:
+        raise ValueError(f"{device.model} publishes no readout error")
+    return [readout_matrix(*flips)] * num_qubits
+
+
+def _per_qubit(probs: Sequence[float], matrices: Sequence[Sequence[Sequence[float]]]) -> List[float]:
+    out = [float(p) for p in probs]
+    n = len(matrices)
+    if len(out) != 1 << n:
+        raise ValueError(f"{len(out)} probabilities for {n} readout matrices")
+    for q, m in enumerate(matrices):
+        bit = 1 << q
+        for i in range(len(out)):
+            if i & bit:
+                continue
+            p0, p1 = out[i], out[i | bit]
+            out[i] = p0 * m[0][0] + p1 * m[1][0]
+            out[i | bit] = p0 * m[0][1] + p1 * m[1][1]
+    return out
+
+
+def apply_readout(probs: Sequence[float], matrices: Sequence[Sequence[Sequence[float]]]) -> List[float]:
+    """Recorded distribution: ``out[j] = sum_i probs[i] * prod_q M_q[bit_q(i)][bit_q(j)]``,
+    with qubit ``q`` at bit ``q`` of the index (qubit 0 rightmost in a bitstring)."""
+    return _per_qubit(probs, matrices)
+
+
+def mitigate_readout(probs: Sequence[float], matrices: Sequence[Sequence[Sequence[float]]]) -> List[float]:
+    """Undo :func:`apply_readout`: each qubit's matrix is inverted exactly. On exact recorded
+    probabilities this returns the true ones; on sampled frequencies entries can go negative."""
+    inverses = []
+    for m in matrices:
+        det = m[0][0] * m[1][1] - m[0][1] * m[1][0]
+        if det <= 0:
+            raise ValueError("readout matrix is not invertible")
+        inverses.append([[m[1][1] / det, -m[0][1] / det], [-m[1][0] / det, m[0][0] / det]])
+    return _per_qubit(probs, inverses)
+
+
 def compact(circuit: Circuit) -> Tuple[Circuit, List[int]]:
     """The circuit restricted to the qubits it uses, and the original index of each.
 
@@ -430,3 +493,12 @@ def noisy_fidelity(circuit: Circuit, device: Device, virtual: Iterable[str] = ()
     ideal = statevector(circuit)
     dm = run(circuit, device, virtual, during_gates=during_gates, gate_errors=True)
     return dm.fidelity(ideal)
+
+
+def noisy_probabilities(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
+                        during_gates: bool = True) -> List[float]:
+    """Outcome probabilities as the device's readout records them, with relaxation, gate errors
+    and readout error from the published figures (index ``i``: qubit ``q`` at bit ``q``).
+    For a circuit wider than :data:`MAX_QUBITS` the qubits are those of :func:`compact`."""
+    dm = run(circuit, device, virtual, during_gates=during_gates, gate_errors=True)
+    return dm.measured_probabilities(device_readout(device, dm.num_qubits))

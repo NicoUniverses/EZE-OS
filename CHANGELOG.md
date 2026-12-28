@@ -2,6 +2,36 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.20] - 2026-12-28
+
+Readout asymmetry: step 5 of the density-matrix item and the readout half of the error-mitigation
+item of the roadmap. From Grok's readout report (grok-research PR #158), with every median
+recomputed by EZE OS from the qiskit-ibm-runtime 0.52.1 / 0.53.0 wheels on 2026-12-28, and the
+channel checked against Qiskit Aer 0.18.4 (`basic_device_readout_errors`, `ReadoutError`): same
+matrix exactly, per-qubit composition equal to the Kronecker product to 6e-17, and 2,000,000
+`AerSimulator` shots within 1.1 standard deviations of the exact recorded distribution.
+
+### Added
+- `Device.readout_p0_given_1` / `readout_p1_given_0`: IBM's `prob_meas0_prep1` /
+  `prob_meas1_prep0` medians, stored only as a pair with `P(0|1) + P(1|0) < 1`.
+- `Device.readout_flips()`: the published pair, else `1 - fidelity_readout` for both flips (Aer's
+  fallback when only `readout_error` is reported), else `None`.
+- Catalog pairs (P(0|1), P(1|0)): Heron r2 / ibm_kingston 0.011475 / 0.008789, Heron r3 /
+  ibm_boston 0.004883 / 0.003906, Nighthawk / ibm_miami 0.020020 / 0.015747, Nighthawk r2 /
+  ibm_phoenix 0.007324 / 0.001709. On every IBM snapshot |1> is read worse than |0>.
+- `calibration.Calibration.p0_given_1` / `p1_given_0`, their medians, `P(0|1)` / `P(1|0)` in
+  `report()` (and so in `ezeos calibration`), and `apply()` copying the pair (or dropping a stale
+  pair when the snapshot only reports `readout_error`).
+- `density.readout_matrix`, `device_readout`, `apply_readout`, `mitigate_readout` (tensored
+  readout mitigation by exact per-qubit inversion), `DensityMatrix.measured_probabilities` and
+  `density.noisy_probabilities` (relaxation, gate errors and readout from published figures).
+
+### Notes
+- `readout_error` in IBM's snapshots is not always the mean of the pair (8 of 156 qubits differ on
+  ibm_kingston), so the pair is kept as reported and never derived.
+- Grok's report gives the Heron r3 medians of ibm_pittsburgh (0.005859 / 0.002686); the catalog's
+  Heron r3 entry is calibrated from ibm_boston, so it carries boston's own pair.
+
 ## [0.4.19] - 2026-12-27
 
 Step 4 of the density-matrix item of the roadmap: gate errors from published fidelities, as in
