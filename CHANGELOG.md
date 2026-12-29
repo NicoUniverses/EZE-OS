@@ -2,6 +2,40 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-29
+
+Zero-noise extrapolation: completes the error-mitigation item of the roadmap (readout half in
+0.4.20). From Grok's ZNE report (grok-research PR #160), re-read in the PyPI wheels of Mitiq 1.2.0
+(2026-12-21) and qiskit-ibm-runtime 0.53.0. Every fold and extrapolation is checked against
+values produced by Mitiq 1.2.0 itself on 2026-12-29: folds identical, extrapolations to 6e-15.
+
+### Added
+- `ezeos.zne.fold_global`: Mitiq's global folding, `U (U^dg U)^n` plus the last
+  `round(f * len / 2)` gates folded once more (`n, f = divmod(scale - 1, 2)`).
+- `zne.fold_gates_at_random`, `fold_mask`, `apply_fold_mask`: Mitiq's local folding with the
+  weighted fold mask of `_create_fold_mask` (`order` reproduces Mitiq's numpy shuffle exactly);
+  `default_weights` (Mitiq's `0.99 ** n`) and `two_qubit_weights` (only 2-qubit gates folded, as
+  IBM's `"gate_folding"` amplifier). Terminal measurements stay at the end; resets, mid-circuit
+  measurements and scale factors below 1 are refused. Folded circuits keep the exact unitary.
+- Extrapolators: `richardson` (Lagrange form of Mitiq's `RichardsonFactory`), `polynomial`,
+  `linear`, `exponential` (Mitiq's `ExpFactory` with a known asymptote: weighted log-linear fit;
+  asymptote 0 is IBM's `A exp(-x / tau)` model), `fallback` (IBM's), and `extrapolate(name)` with
+  IBM's names `polynomial_degree_k` (1 to 7).
+- `IBM_NOISE_FACTORS` `(1, 3, 5)`, `IBM_EXTRAPOLATORS` `("exponential", "linear")`,
+  `IBM_AMPLIFIER` `"gate_folding"`: the `ZneOptions` defaults of qiskit-ibm-runtime 0.53.0.
+- `zne.zne` / `ZneResult` / `report`: `<Z...Z>` of a native circuit at each scale factor on
+  `ezeos.density` (published relaxation, gate errors and optionally readout), extrapolated to 0,
+  with the ideal value next to it. On Heron r2 a 2-qubit circuit goes from an error of 6.0e-3 to
+  about 2e-4 with global folding; folding only the CZs recovers part of it, as 1q errors and idle
+  relaxation are not amplified.
+
+### Notes
+- Mitiq fits the exponential with an unknown asymptote by non-linear least squares (scipy); that
+  case is not implemented (EZE OS has no dependencies). IBM runs its extrapolation server-side and
+  does not publish the fit method, only the model.
+- Inverses of native gates are not always native (`sxdg` on IBM): folded circuits are simulated
+  with each inserted gate timed like the gate it undoes; transpile before sending to hardware.
+
 ## [0.4.20] - 2026-12-28
 
 Readout asymmetry: step 5 of the density-matrix item and the readout half of the error-mitigation

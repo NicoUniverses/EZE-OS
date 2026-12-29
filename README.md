@@ -33,6 +33,7 @@ Website: <https://ezeos.org/index.php> · Releases: [GitHub Releases](../../rele
 | Calibration | `ezeos.calibration` | Reads IBM BackendProperties snapshots (no Qiskit needed), medians per figure, failed couplers, applies them to a device (`ezeos calibration`) |
 | NMR | `ezeos.nmr` | Published J couplings, pulse widths and T1/T2 of SpinQ desktops, exact free evolution, CZ via delay + spin echo and its wall time (`ezeos nmr`) |
 | Density | `ezeos.density` | Density-matrix engine: T1/T2 thermal relaxation on each idle interval of the schedule (optionally during gates), equal to Qiskit Aer's `thermal_relaxation_error`, plus depolarizing gate errors from published fidelities as in Aer's device model, and readout error (IBM's asymmetric P(0\|1) / P(1\|0)) with tensored readout mitigation; up to 8 active qubits |
+| ZNE | `ezeos.zne` | Zero-noise extrapolation as in Mitiq 1.2.0: global and random unitary folding (2-qubit-only like IBM's `gate_folding`), Richardson, polynomial, linear and exponential extrapolators, IBM's `ZneOptions` defaults, run on the density engine with published noise |
 | Timing | `ezeos.timing` | ASAP schedule of native circuits from published gate times: duration, busy and idle time per qubit, T1/T2 idle decay (`ezeos timing`) |
 | Transpiler | `ezeos.transpile` | Lowering, routing with SWAP insertion, 1-qubit fusion, native synthesis per vendor |
 | Backends | `ezeos.backends` | Adapters for IBM, Amazon Braket, IQM, IonQ, Quantinuum, and OpenQASM 3 export |

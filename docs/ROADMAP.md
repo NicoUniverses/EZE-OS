@@ -53,7 +53,8 @@ EZE OS grows in weekly releases. Each release must keep the full test-suite gree
 - [ ] Two-qubit KAK decomposition and native iSWAP / ECR synthesis
 - [ ] OpenQASM 3 parser (classical control, mid-circuit measurement)
 - [ ] Pulse-level export for QuantWare chips (Qblox, Quantum Machines, Zurich Instruments)
-- [ ] Error mitigation: readout calibration, zero-noise extrapolation (readout part in 0.4.20: `density.mitigate_readout`, tensored mitigation by exact inversion of each qubit's readout matrix; next: zero-noise extrapolation)
+- [x] Error mitigation: readout calibration, zero-noise extrapolation (readout part in 0.4.20: `density.mitigate_readout`, tensored mitigation by exact inversion of each qubit's readout matrix; ZNE in 0.5.0: `ezeos.zne`, Mitiq 1.2.0's `fold_global` / `fold_gates_at_random` and Richardson / polynomial / linear / exponential (known asymptote) extrapolators, IBM's `ZneOptions` defaults)
+- [ ] Error mitigation, next: exponential fit with unknown asymptote (non-linear least squares), `ezeos zne` CLI, Pauli twirling and dynamical decoupling once Grok's report on IBM's `TwirlingOptions` / `DynamicalDecouplingOptions` is verified
 - [ ] Minor-embedding for annealers (Chimera / Pegasus / Zephyr graphs) (step 1 in 0.4.12: `ezeos.zephyr`, Zephyr Z(m, t) equal to `dwave-graphs` 1.3.0, Advantage2 working-graph sizes and `verify_embedding()`; step 2 in 0.4.14: `ezeos.pegasus`, Pegasus P(m) equal to `dwave-graphs` 1.3.0 for all 8 offset sets, Advantage_system6 working-graph size and change log; step 3 in 0.4.16: `ezeos.chains`, Ocean's chain strength (`uniform_torque_compensation`, prefactor 1.414), SPIN-smeared chain embedding and majority-vote unembedding, checked against `dwave-system` 1.37.0; next: a chain-finding embedder for small QUBOs on Zephyr and Pegasus, then Chimera)
 - [ ] Kernel: persistent job store, cost accounting per vendor, multi-user quotas
 - [ ] Validation runs on real hardware, published with raw data
