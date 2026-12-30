@@ -399,7 +399,7 @@ def run(circuit: Circuit, device: Optional[Device] = None, virtual: Iterable[str
         t1_us: Optional[float] = None, t2_us: Optional[float] = None,
         check_native: bool = True, gate_errors: bool = False,
         fidelity_1q: Optional[float] = None,
-        fidelity_2q: Optional[float] = None) -> DensityMatrix:
+        fidelity_2q: Optional[float] = None, instant: Iterable[int] = ()) -> DensityMatrix:
     """Final density matrix of a native circuit with T1/T2 relaxation from its schedule.
 
     T1/T2 come from ``t1_us``/``t2_us`` when given, else from the device's published
@@ -411,6 +411,9 @@ def run(circuit: Circuit, device: Optional[Device] = None, virtual: Iterable[str
     ``gate_errors`` adds the depolarizing channel after each gate (not after the gates
     named in ``virtual``), from the published fidelities or ``fidelity_1q``/``fidelity_2q``;
     gates on three or more qubits are refused there, as no vendor publishes their fidelity.
+
+    The instructions whose indices are in ``instant`` are applied as perfect, zero-time
+    unitaries (no relaxation, no gate error, no native check).
     """
     for ins in circuit:
         if ins.name in ("measure", "reset"):
@@ -418,13 +421,14 @@ def run(circuit: Circuit, device: Optional[Device] = None, virtual: Iterable[str
     kept = list(range(circuit.num_qubits))
     if circuit.num_qubits > MAX_QUBITS:
         circuit, kept = compact(circuit)
+    inst = frozenset(instant)
     fids = None
     if gate_errors:
         if device is None:
             raise ValueError("gate_errors needs a device")
         fids = gate_fidelities(device, fidelity_1q, fidelity_2q)
     dm = _run(circuit, device, virtual, readout_ns, during_gates, t1_us, t2_us, check_native,
-              fids)
+              fids, inst)
     dm.qubits = kept
     return dm
 
@@ -432,7 +436,8 @@ def run(circuit: Circuit, device: Optional[Device] = None, virtual: Iterable[str
 def _run(circuit: Circuit, device: Optional[Device], virtual: Iterable[str],
          readout_ns: Optional[float], during_gates: bool, t1_us: Optional[float],
          t2_us: Optional[float], check_native: bool,
-         fids: Optional[Tuple[float, float]] = None) -> DensityMatrix:
+         fids: Optional[Tuple[float, float]] = None,
+         instant: frozenset = frozenset()) -> DensityMatrix:
     dm = DensityMatrix(circuit.num_qubits)
     if device is None:
         for ins in circuit:
@@ -445,7 +450,7 @@ def _run(circuit: Circuit, device: Optional[Device], virtual: Iterable[str],
         raise ValueError(f"{device.model} has no published T1/T2; pass t1_us and t2_us")
     t1_ns, t2_ns = t1 * 1e3, t2 * 1e3
     relaxation_parameters(0.0, t1_ns, t2_ns)
-    sched = schedule(circuit, device, virtual, readout_ns, check_native)
+    sched = schedule(circuit, device, virtual, readout_ns, check_native, instant)
     virt = set(virtual)
     clock = [0.0] * circuit.num_qubits
     for slot in sorted(sched.slots, key=lambda s: (s.start, s.index)):
@@ -455,6 +460,8 @@ def _run(circuit: Circuit, device: Optional[Device], virtual: Iterable[str],
         for q in ins.qubits:
             dm.thermal_relaxation(q, slot.start - clock[q], t1_ns, t2_ns)
         dm.apply_unitary(ins.unitary(), ins.qubits)
+        if slot.index in instant:
+            continue
         if fids is not None and ins.name not in virt:
             n = len(ins.qubits)
             if n > 2:

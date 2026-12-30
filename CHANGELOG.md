@@ -2,6 +2,37 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-30
+
+Pauli twirling, the first part of the next error-mitigation item. From Grok's twirling /
+dynamical-decoupling report (grok-research PR #162), re-read by Claude on 2026-12-30 in the PyPI
+wheel of qiskit-ibm-runtime 0.53.0 (`options/twirling_options.py`). Dynamical decoupling is left
+for a later release.
+
+### Added
+- `ezeos.twirling.twirl_table`: for a 2-qubit gate, the Pauli `Q = G P G^dg` that follows each
+  of the 16 Paulis `P`, found from the exact unitaries; gates that are not Clifford (`rzz(0.3)`,
+  `cp`, `crz`) are refused. Tested on CX, CZ, CY, SWAP, iSWAP, ECR and RZZ(pi/2) against
+  `G P G^dg` computed from the matrices.
+- `twirl`, `twirled_circuits`, `twirled_qubits`: random twirls of a circuit with IBM's four
+  `strategy` values (`active`, `active-accum` (default), `active-circuit`, `all`). Barriers split
+  the circuit; in each layer the twirlable gates are boxed between barriers on the twirled
+  qubits, so an idle qubit's Pauli brackets the whole layer. Every twirl keeps the unitary up to
+  a global phase.
+- Measurement twirling: `X` with probability 1/2 before each terminal measurement, undone by
+  `untwirl_counts` and `untwirl_probabilities`; averaged, IBM's asymmetric readout medians become
+  symmetric (tested exactly).
+- `TwirlingOptions` with IBM's defaults: `resolved()` gives `enable_gates` / `enable_measure` for
+  the Estimator per resilience level (0: off/off, 1 (default): off/on, 2: on/on) and for the
+  Sampler (off/off); `randomizations(shots, pec)` applies the `"auto"` rules
+  (`shots_per_randomization = 64` for PEC, else `max(64, ceil(shots / 32))`, then
+  `num_randomizations = ceil(shots / shots_per_randomization)`).
+- `pauli_transfer_matrix`: the check that twirling turns a coherent error after a CX into a
+  Pauli channel (off-diagonal terms below 1e-12, diagonal unchanged).
+- `twirled_expectation`: mean `<Z...Z>` over twirls on `ezeos.density` with the published noise.
+- `timing.schedule(..., instant=)` and `density.run(..., instant=)`: instructions applied as
+  perfect, zero-time gates (the inserted Paulis).
+
 ## [0.5.0] - 2026-12-29
 
 Zero-noise extrapolation: completes the error-mitigation item of the roadmap (readout half in

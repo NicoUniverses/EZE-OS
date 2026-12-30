@@ -113,17 +113,22 @@ def gate_duration(ins: Instruction, device: Device, virtual: Iterable[str] = (),
 
 
 def schedule(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
-             readout_ns: Optional[float] = None, check_native: bool = True) -> Schedule:
+             readout_ns: Optional[float] = None, check_native: bool = True,
+             instant: Iterable[int] = ()) -> Schedule:
     """As-soon-as-possible schedule of ``circuit`` on ``device``.
 
     Every instruction starts when all of its qubits are free; a barrier aligns its
     qubits to the latest of them. With ``check_native`` the circuit must already use
-    only the device's native gates (run :func:`ezeos.transpile` first).
+    only the device's native gates (run :func:`ezeos.transpile` first). The instructions
+    whose indices are in ``instant`` take zero time and skip the native check (the Paulis
+    that :mod:`ezeos.twirling` inserts).
     """
+    inst = set(instant)
     if check_native:
         allowed = (set(device.native_gates) | {"measure", "barrier", "reset"} | set(virtual)
                    | {name for name, _ in device.gate_times_ns})
-        bad = sorted({i.name for i in circuit if i.name not in allowed})
+        bad = sorted({i.name for k, i in enumerate(circuit)
+                      if i.name not in allowed and k not in inst})
         if bad:
             raise ValueError(f"not native on {device.model}: {bad}; transpile first")
     virt = tuple(virtual)
@@ -132,7 +137,7 @@ def schedule(circuit: Circuit, device: Device, virtual: Iterable[str] = (),
     for k, ins in enumerate(circuit):
         qs = ins.qubits or tuple(range(circuit.num_qubits))
         start = max(clock[q] for q in qs) if qs else 0.0
-        end = start + gate_duration(ins, device, virt, readout_ns)
+        end = start + (0.0 if k in inst else gate_duration(ins, device, virt, readout_ns))
         for q in qs:
             clock[q] = end
         out.slots.append(Slot(k, ins, start, end))
