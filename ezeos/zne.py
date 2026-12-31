@@ -14,6 +14,14 @@ expectation value back to zero noise. Both halves follow Mitiq 1.2.0 (PyPI, 2026
   ``n``-qubit gate; a gate of weight 0 is never folded, which is how
   :func:`two_qubit_weights` reproduces IBM's 2-qubit-only gate folding.
 
+Moment-wise scaling, from ``mitiq.zne.scaling.layer_scaling`` and ``identity_insertion``:
+
+- :func:`layer_folding` folds chosen moments (``L -> L (L^dg L)^k``) and :func:`fold_layer`
+  is ``get_layer_folding``: one moment folded ``(scale - 1) // 2`` times;
+- :func:`insert_id_layers` scales by idling: ``int(scale - 1)`` layers of ``id`` after every
+  moment, and one more after ``int(depth * (scale - 1 - int(scale - 1)))`` moments picked at
+  random (:func:`id_layer_counts`).
+
 Folding leaves the unitary unchanged (each inserted pair is ``G^dg G = I``); both functions
 keep terminal measurements at the end and refuse resets and mid-circuit measurements, as
 Mitiq does. A scale factor below 1 is refused.
@@ -181,6 +189,89 @@ def fold_gates_at_random(circuit: Circuit, scale_factor: float, seed: Optional[i
     return apply_fold_mask(circuit, fold_mask(w, scale_factor, order, seed))
 
 
+# ----------------------------------------------------------------------
+# layer folding and identity insertion (moment-wise scaling)
+# ----------------------------------------------------------------------
+def moments(circuit: Circuit) -> List[List[Instruction]]:
+    """The body's moments: each gate in the earliest layer after the last one that uses any
+    of its qubits (Cirq's ``EARLIEST`` insertion, the layering Mitiq folds). Barriers and the
+    terminal measurements are left out."""
+    body, _ = _split(circuit)
+    tmp = Circuit(circuit.num_qubits)
+    for ins in body:
+        if ins.name != "barrier":
+            tmp.append(ins.name, ins.qubits, ins.params)
+    return tmp.layers()
+
+
+def layer_folding(circuit: Circuit, layers_to_fold: Sequence[int]) -> Circuit:
+    """Mitiq's ``layer_folding``: after moment ``i`` insert ``layers_to_fold[i]`` copies of
+    (its inverse moment, the moment again). Terminal measurements stay at the end."""
+    layers = moments(circuit)
+    if len(layers_to_fold) != len(layers):
+        raise ValueError(f"the circuit has {len(layers)} moments but {len(layers_to_fold)} "
+                         "fold counts were given")
+    _, tail = _split(circuit)
+    out: List[Instruction] = []
+    for layer, n in zip(layers, layers_to_fold):
+        if n < 0:
+            raise ValueError("fold counts must be >= 0")
+        out += layer
+        out += ([_inverse(ins) for ins in layer] + layer) * int(n)
+    return _rebuild(circuit, out, tail, "_layerfold")
+
+
+def fold_layer(circuit: Circuit, layer_index: int, scale_factor: float) -> Circuit:
+    """Mitiq's ``get_layer_folding(layer_index)``: fold one moment ``(scale - 1) // 2`` times,
+    so a scale of 4 folds it once, like 3."""
+    _check_scale(scale_factor)
+    n = len(moments(circuit))
+    if not 0 <= layer_index < n:
+        raise ValueError(f"layer {layer_index} out of range for {n} moments")
+    folds = [0] * n
+    folds[layer_index] = int((scale_factor - 1) // 2)
+    return layer_folding(circuit, folds)
+
+
+def id_layer_counts(depth: int, scale_factor: float) -> Tuple[int, int]:
+    """Mitiq's ``_calculate_id_layers``: ``(uniform, partial)`` where ``uniform =
+    int(scale - 1)`` identity layers follow every moment and ``partial = int(depth * (scale -
+    1 - uniform))`` moments get one more (none when the scale is an integer)."""
+    _check_scale(scale_factor)
+    uniform = int(scale_factor - 1)
+    if math.isclose(uniform + 1, scale_factor, rel_tol=1e-5, abs_tol=1e-8):  # np.isclose
+        return uniform, 0
+    return uniform, int(depth * (scale_factor - 1 - uniform))
+
+
+def insert_id_layers(circuit: Circuit, scale_factor: float, seed: Optional[int] = None,
+                     extra: Optional[Sequence[int]] = None) -> Circuit:
+    """Mitiq's ``insert_id_layers``: after each moment, ``uniform`` layers of ``id`` on every
+    qubit the body uses, and one more layer after the moments in ``extra``.
+
+    ``extra`` defaults to ``random.Random(seed).sample(range(depth), partial)``; Mitiq calls
+    the module-level ``random.sample``, so after ``random.seed(seed)`` it picks the same
+    moments. The unitary is unchanged; the noise grows with the idle time and the error of
+    the ``id`` gates (timed and depolarized as 1-qubit gates by :mod:`ezeos.density`).
+    The gates come out in Mitiq's order, moment after moment; ezeos circuits have no moment
+    boundaries, so the ASAP schedule lets an ``id`` on a qubit that was free in the moment
+    before start early, as a Qiskit circuit converted from Mitiq's output would."""
+    layers = moments(circuit)
+    uniform, partial = id_layer_counts(len(layers), scale_factor)
+    if extra is None:
+        extra = random.Random(seed).sample(range(len(layers)), partial)
+    chosen = set(extra)
+    if len(chosen) != partial or not chosen <= set(range(len(layers))):
+        raise ValueError(f"extra must name {partial} distinct moments out of {len(layers)}")
+    used = sorted({q for layer in layers for ins in layer for q in ins.qubits})
+    id_layer = [Instruction("id", (q,)) for q in used]
+    _, tail = _split(circuit)
+    out: List[Instruction] = []
+    for i, layer in enumerate(layers):
+        out += layer + id_layer * (uniform + (1 if i in chosen else 0))
+    return _rebuild(circuit, out, tail, f"_id{scale_factor:g}")
+
+
 def noise_scale(circuit: Circuit, folded: Circuit,
                 weights: Optional[Callable[[Instruction], float]] = None) -> float:
     """Weighted gate count of ``folded`` over that of ``circuit`` (default weight 1 per gate)."""
@@ -325,11 +416,13 @@ class ZneResult:
 def zne(circuit: Circuit, device, qubits: Sequence[int],
         scale_factors: Sequence[float] = IBM_NOISE_FACTORS, extrapolator: str = "richardson",
         folding: str = "global", seed: Optional[int] = None, virtual: Iterable[str] = (),
-        during_gates: bool = True, readout: bool = False) -> ZneResult:
+        during_gates: bool = True, readout: bool = False,
+        layer_index: int = 0) -> ZneResult:
     """Extrapolated ``<Z...Z>`` on ``qubits`` of a native ``circuit`` on ``device``.
 
-    Each scale factor runs the folded circuit (``folding``: ``global``, ``random`` or
-    ``random_2q``) in :func:`ezeos.density.run` with relaxation and gate errors from the
+    Each scale factor runs the folded circuit (``folding``: ``global``, ``random``,
+    ``random_2q``, ``identity`` for :func:`insert_id_layers` or ``layer`` for
+    :func:`fold_layer` on moment ``layer_index``) in :func:`ezeos.density.run` with relaxation and gate errors from the
     published figures; with ``readout`` the device's readout error is applied too. ``ideal``
     is the noiseless value of the same observable."""
     from . import density
@@ -346,6 +439,10 @@ def zne(circuit: Circuit, device, qubits: Sequence[int],
             folded = fold_gates_at_random(body, s, seed=seed)
         elif folding == "random_2q":
             folded = fold_gates_at_random(body, s, seed=seed, weights=two_qubit_weights(body))
+        elif folding == "identity":
+            folded = insert_id_layers(body, s, seed=seed)
+        elif folding == "layer":
+            folded = fold_layer(body, layer_index, s)
         else:
             raise ValueError(f"unknown folding {folding!r}")
         dm = density.run(folded, device, virt, during_gates=during_gates, gate_errors=True,

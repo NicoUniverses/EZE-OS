@@ -2,6 +2,27 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.2] - 2026-12-31
+
+Moment-wise noise scaling for ZNE, part of the next error-mitigation item. From Grok's report on
+Mitiq's layer scaling (grok-research PR #166), checked by Claude against the PyPI wheel of
+Mitiq 1.2.0 (`mitiq/zne/scaling/layer_scaling.py`, `mitiq/zne/scaling/identity_insertion.py`).
+
+### Added
+- `ezeos.zne.moments`: the circuit body as moments, each gate in the earliest layer after the
+  last one that uses its qubits (Cirq's `EARLIEST` insertion, which Mitiq folds).
+- `zne.layer_folding(circuit, layers_to_fold)`: Mitiq's `layer_folding`, moment `i` followed by
+  `layers_to_fold[i]` copies of (inverse moment, moment); and `zne.fold_layer(circuit, i, scale)`,
+  Mitiq's `get_layer_folding(i)`, folding one moment `(scale - 1) // 2` times.
+- `zne.insert_id_layers(circuit, scale, seed, extra)`: Mitiq's `insert_id_layers`, `int(scale - 1)`
+  layers of `id` on the used qubits after every moment and one more after
+  `int(depth * (scale - 1 - int(scale - 1)))` moments picked by `random.sample` (the same moments
+  as Mitiq after `random.seed(seed)`); `zne.id_layer_counts` gives the two counts.
+- `zne.zne(..., folding="identity" | "layer", layer_index=...)` runs both on the density engine.
+- Tests against reference outputs produced by Mitiq 1.2.0 itself (cirq-core 1.8.0): moments,
+  folded moments, layer counts and the identity positions for two seeds, all exact; every
+  scaled circuit keeps the exact unitary.
+
 ## [0.5.1] - 2026-12-30
 
 Pauli twirling, the first part of the next error-mitigation item. From Grok's twirling /

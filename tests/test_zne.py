@@ -213,4 +213,4 @@ def test_zne_with_readout_and_errors():
     with pytest.raises(ValueError):
         Z.zne(sample(), dev, [0])  # h is not native on Heron
     with pytest.raises(ValueError):
-        Z.zne(bell_like(), dev, [0], folding="layer", virtual=["rz"])
+        Z.zne(bell_like(), dev, [0], folding="pulse", virtual=["rz"])
