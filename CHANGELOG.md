@@ -2,6 +2,30 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.3] - 2027-01-01
+
+Dynamical decoupling, the next part of the error-mitigation item. From Grok's DD reports
+(grok-research PR #162 for the options, PR #167 for IBM's timing), checked by Claude against the
+PyPI wheels of qiskit-ibm-runtime 0.53.0 (`executor/dynamical_decoupling.py`,
+`options_models/dynamical_decoupling.py`, `fake_provider/backends/*/conf_*.json`) and Qiskit 2.6.3
+(`transpiler/passes/scheduling/padding/dynamical_decoupling.py`, `base_padding.py`).
+
+### Added
+- `ezeos.dd.dd_sequence(type)`: IBM's `make_dd_sequence`, `XX`, `XpXm` and `XY4` built from `x` and
+  virtual `rz` (`-X = RZ(pi) X RZ(-pi)`, `Y = RZ(pi/2) X RZ(-pi/2)`), with its spacing.
+- `dd.constrained_taus(slack, spacing, alignment, distribution)`: Qiskit's interval rounding and
+  `middle` / `edges` extra-slack rules (checked on the worked example in Qiskit's source).
+- `dd.scheduled_starts(..., "alap" | "asap")` and `dd.pad_dd(circuit, device, ...)`: every idle gap
+  of every qubit, from the start, between operations and up to the end, filled as
+  `PadDynamicalDecoupling` does, with IBM's defaults (`XX`, `middle`, `alap`,
+  `skip_reset_qubits` False), `dt` 4 ns and `pulse_alignment` 1 of `ibm_kingston`,
+  `ibm_pittsburgh` and `ibm_phoenix`; `dd.DEFAULT_OPTIONS`, `dd.dd_counts`.
+- `density.run(..., sched=...)` runs a given schedule, such as the one `pad_dd` returns.
+- Tests: full timelines (gate, qubit, start in dt) equal to `generate_dd_pass_manager` on
+  `FakeKingston` for 4 cases (the 24 combinations of sequence, scheduling, slack rule and reset
+  skipping were compared while building); every sequence is the identity and DD keeps the ideal
+  state.
+
 ## [0.5.2] - 2026-12-31
 
 Moment-wise noise scaling for ZNE, part of the next error-mitigation item. From Grok's report on
