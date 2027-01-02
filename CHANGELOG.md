@@ -2,6 +2,32 @@
 
 All notable changes to EZE OS. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.4] - 2027-01-02
+
+Layerwise Richardson extrapolation (LRE), the next part of the error-mitigation item. From Grok's
+LRE report (grok-research PR #170), checked by Claude against the PyPI wheel of Mitiq 1.2.0
+(`mitiq/lre/multivariate_scaling/layerwise_folding.py`, `mitiq/lre/inference/multivariate_richardson.py`,
+`mitiq/lre/lre.py`).
+
+### Added
+- `ezeos.lre.chunks(circuit, num_chunks)`: Mitiq's `_get_chunks`, the moments cut into nearly equal
+  groups (one per moment by default; fewer than 1 or more than the moments refused).
+- `lre.folding_patterns`, `lre.scale_factor_vectors`: every chunk at 1 plus `2 * fold_multiplier` per
+  repetition, in `combinations_with_replacement` order, as `get_scale_factor_vectors`.
+- `lre.monomial_exponents` and `lre.sample_matrix`: the graded monomial basis and the square sample
+  matrix of `multivariate_richardson.py`.
+- `lre.richardson_coefficients`: Mitiq 1.2.0's simplex weights from exact fractions, without the
+  matrix (`OverflowError` past the float range, as Mitiq).
+- `lre.layer_scaling` (each chunk folded on its own with `fold_gates_at_random`, the default, or
+  `fold_global`; measurements kept at the end), `lre.combine`, and `lre.lre(circuit, device, qubits,
+  degree, fold_multiplier, num_chunks)` on the density engine with the published noise, with
+  `lre.report`.
+- Tests: Mitiq's own examples (`test_coeffs`, vectors, sample matrices, basis, chunk sizes, large
+  determinant and overflow) and Mitiq 1.2.0's output on a 5-moment circuit (weights equal to the
+  last bit, folded circuits gate by gate on each qubit); the weights equal the first row of the
+  inverse sample matrix, every scaled circuit keeps the exact unitary, polynomials of the degree are
+  extrapolated exactly, and LRE on IBM Heron cuts the error more than 5 times.
+
 ## [0.5.3] - 2027-01-01
 
 Dynamical decoupling, the next part of the error-mitigation item. From Grok's DD reports
